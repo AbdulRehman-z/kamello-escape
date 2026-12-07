@@ -675,6 +675,7 @@ git commit -m "feat(api): add env validation, core schema and append-only audit 
 ```ts
 import { expect, test } from "bun:test";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
 import { z } from "zod";
 import { AppError, errorResponse, routeNotFound } from "../src/http/errors";
@@ -689,6 +690,9 @@ const app = new Hono<PublicEnv>()
   )
   .get("/boom", () => {
     throw new AppError(409, "EMAIL_TAKEN", "That email is already in use.");
+  })
+  .get("/csrf", () => {
+    throw new HTTPException(403, { message: "Forbidden" });
   })
   .get("/crash", () => {
     throw new Error("database password=hunter2");
@@ -718,6 +722,12 @@ test("AppError keeps its status and code", async () => {
   const res = await app.request("/boom");
   expect(res.status).toBe(409);
   expect((await res.json()).error).toMatchObject({ code: "EMAIL_TAKEN", fieldErrors: {} });
+});
+
+test("Hono 403 (failed CSRF check) keeps its status in the error shape", async () => {
+  const res = await app.request("/csrf");
+  expect(res.status).toBe(403);
+  expect((await res.json()).error.code).toBe("FORBIDDEN");
 });
 
 test("unexpected errors return 500 without leaking the message", async () => {
