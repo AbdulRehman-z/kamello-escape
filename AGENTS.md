@@ -27,6 +27,20 @@ Do not add a dependency when the platform or an existing dependency already does
 - Write code a junior developer with one year of experience can read and understand without help. Clear names beat clever code. Short functions beat long ones. Comments explain why, not what.
 - Deliver complete work: type-safe, maintainable, and matching the conventions already in the codebase. Read nearby code before writing new code.
 
+## Plans and self-review
+
+This is critical. Plans and code must arrive already reviewed. The user should never be the one who finds a flaw you could have caught yourself.
+
+Before presenting any plan or code, do a separate review pass, after writing and apart from it. Read it as a strict senior reviewer would, looking for anything you would reject in someone else's work. Fix everything you find before you show it. At minimum, check:
+
+- Structure: every piece of code lives where the code that needs it can reach it, each file and folder has one clear job, and dependencies run one way.
+- Correctness: types, names and signatures match what is true at runtime and stay consistent everywhere they appear.
+- Proof: every behavior or rule the work claims is covered by a test that would fail if it broke.
+- Order: each step depends only on what earlier steps have already created.
+- Finish: the work contains only its final form, with no leftover drafts, corrections or hedges.
+
+Report only what needs the user's decision or cannot be verified without running code, and say how and when it will be verified. Say plainly what is fixed on paper and what is proven by passing checks.
+
 ## TypeScript
 
 - Always use `type`. Never use `interface`.
