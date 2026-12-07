@@ -31,6 +31,7 @@
 3. **Invitation links carry the token in the URL fragment** (`/activate#token=...`) so it never reaches server or proxy logs.
 4. **Email without Brevo keys.** `mailer.send` posts to Brevo when `BREVO_API_KEY` is set. Without it, development and test print the message to stdout, and production refuses to start (env validation). Templates, dedupe keys and retries through pg-boss come in Stage 1d.
 5. **Tables arrive with their feature.** This plan creates `users`, `sessions`, `accounts`, `verifications`, `clients`, `invitations`, `audit_events`. Bookings, suppliers, components, passengers and documents come in Stage 1c.
+6. **Better Auth tables have no `version` column.** `sessions`, `accounts` and `verifications` are written only by Better Auth, which would never increment a version, so the column would mean nothing. Approved by the user on 7 December 2026 as an exception to the "all mutable tables have `version`" rule.
 
 ## Follow-up plans (written after this one ships)
 
