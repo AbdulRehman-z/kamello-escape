@@ -1,0 +1,1 @@
+CREATE INDEX "audit_events_failed_sign_in_idx" ON "audit_events" USING btree (("metadata"->>'email'),"created_at") WHERE "audit_events"."action" = 'user.sign_in_failed';

@@ -137,3 +137,55 @@ test("a failed sign-in is audited with the attempted email and IP", async () => 
     metadata: { email: owner.email, reason: "INVALID_EMAIL_OR_PASSWORD" },
   });
 });
+
+// Each attempt comes from a new IP, so only the per-account lockout can stop them.
+const signInFromNewIp = (email: string, password: string) =>
+  json("POST", "/api/v1/auth/sign-in/email", { email, password });
+
+test("10 wrong passwords lock the account for 15 minutes, even with the right password", async () => {
+  const owner = await makeUser("owner");
+  for (let i = 0; i < 10; i++) {
+    expect((await signInFromNewIp(owner.email, "not-the-password")).status).toBe(401);
+  }
+  const locked = await signInFromNewIp(owner.email.toUpperCase(), owner.password);
+  expect(locked.status).toBe(429);
+  expect((await locked.json()).code).toBe("ACCOUNT_LOCKED");
+  expect(await db.$count(sessions)).toBe(0);
+  const lockedEvents = await db.select().from(auditEvents);
+  expect(lockedEvents.at(-1)?.metadata).toMatchObject({ reason: "ACCOUNT_LOCKED" });
+});
+
+// Audit rows cannot be updated, so the window is tested with backdated inserts.
+async function insertFailures(email: string, minutesAgo: number) {
+  const createdAt = new Date(Date.now() - minutesAgo * 60 * 1000);
+  const rows = Array.from({ length: 10 }, () => ({
+    action: "user.sign_in_failed",
+    entityType: "user",
+    metadata: { email, reason: "INVALID_EMAIL_OR_PASSWORD" },
+    createdAt,
+  }));
+  await db.insert(auditEvents).values(rows);
+}
+
+test("the lock lifts once the failures are older than 15 minutes", async () => {
+  const recent = await makeUser("owner");
+  await insertFailures(recent.email, 14);
+  expect((await signInFromNewIp(recent.email, recent.password)).status).toBe(429);
+
+  const old = await makeUser("owner");
+  await insertFailures(old.email, 16);
+  expect((await signInFromNewIp(old.email, old.password)).status).toBe(200);
+});
+
+test("the lockout counts failures for one email only", async () => {
+  const target = await makeUser("owner");
+  const other = await makeUser("owner");
+  for (let i = 0; i < 10; i++) await signInFromNewIp(target.email, "not-the-password");
+  expect((await signInFromNewIp(other.email, other.password)).status).toBe(200);
+});
+
+test("9 wrong passwords do not lock the account", async () => {
+  const owner = await makeUser("owner");
+  for (let i = 0; i < 9; i++) await signInFromNewIp(owner.email, "not-the-password");
+  expect((await signInFromNewIp(owner.email, owner.password)).status).toBe(200);
+});

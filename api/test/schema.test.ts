@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "../src/db/client";
 import { auditEvents, clients } from "../src/db/schema";
 
@@ -26,4 +26,14 @@ test("client email must be stored lowercase", async () => {
   await expect(
     db.insert(clients).values({ name: "A", email: "Mixed@Example.com" }).execute(),
   ).rejects.toMatchObject(rejectedBy(/clients_email_lowercase/));
+});
+
+test("jsonb columns store a JSON object, not a JSON-encoded string", async () => {
+  await db
+    .insert(auditEvents)
+    .values({ action: "test.created", entityType: "test", metadata: { a: 1 } });
+  const result = await db.execute<{ kind: string; a: string }>(
+    sql`SELECT jsonb_typeof(metadata) AS kind, metadata->>'a' AS a FROM audit_events`,
+  );
+  expect([...result]).toEqual([{ kind: "object", a: "1" }]);
 });

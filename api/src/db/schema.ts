@@ -2,9 +2,9 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -21,6 +21,11 @@ const updatedAt = () =>
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date());
+// Drizzle's built-in jsonb calls JSON.stringify, and Bun's Postgres driver encodes again,
+// so Postgres stores a JSON string instead of an object. Pass the value through untouched:
+// Bun encodes it on write and decodes it on read.
+const jsonb = <T>() => customType<{ data: T; driverData: T }>({ dataType: () => "jsonb" })();
+
 // Optimistic locking: edits send the version they read; a mismatch is a 409.
 const version = () => integer().notNull().default(1);
 
@@ -153,10 +158,17 @@ export const auditEvents = pgTable(
     action: text().notNull(),
     entityType: text().notNull(),
     entityId: uuid(),
-    metadata: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    metadata: jsonb<Record<string, unknown>>().notNull().default({}),
     ipAddress: text(),
     requestId: text(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.entityType, t.entityId), index().on(t.createdAt)],
+  (t) => [
+    index().on(t.entityType, t.entityId),
+    index().on(t.createdAt),
+    // Serves the per-account sign-in lockout count (auth/sign-in-hooks.ts).
+    index("audit_events_failed_sign_in_idx")
+      .on(sql`(${t.metadata}->>'email')`, t.createdAt)
+      .where(sql`${t.action} = 'user.sign_in_failed'`),
+  ],
 );
