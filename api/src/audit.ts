@@ -8,6 +8,7 @@ export type AuditInput = {
   entityId?: string;
   metadata?: Record<string, unknown>;
   requestId?: string;
+  ipAddress?: string | null;
 };
 
 // Call inside the same transaction as the change it records.

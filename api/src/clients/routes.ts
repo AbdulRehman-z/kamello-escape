@@ -5,7 +5,7 @@ import { writeAudit } from "../audit";
 import { requireStaff } from "../auth/require-role";
 import { db } from "../db/client";
 import { isUniqueViolation } from "../db/errors";
-import { clients, users } from "../db/schema";
+import { clients, sessions, users } from "../db/schema";
 import { AppError, notFound, versionConflict } from "../http/errors";
 import { likePattern, listQuery, offset, pageMeta } from "../http/list";
 import type { StaffEnv } from "../http/types";
@@ -160,8 +160,10 @@ export const clientRoutes = new Hono<StaffEnv>()
         // Bump version so an edit opened before the archive cannot silently undo it.
         .set({ status: "archived", version: sql`${clients.version} + 1` })
         .where(eq(clients.id, id))
-        .returning({ id: clients.id });
+        .returning({ userId: clients.userId });
       if (!row) throw notFound();
+      // Sign the client out everywhere; Better Auth refuses new sign-ins for archived clients.
+      if (row.userId) await tx.delete(sessions).where(eq(sessions.userId, row.userId));
       await writeAudit(tx, {
         actorUserId: actor.id,
         action: "client.archived",

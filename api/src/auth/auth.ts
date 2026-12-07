@@ -6,6 +6,7 @@ import { mailer } from "../email/mailer";
 import { passwordResetEmail } from "../email/messages";
 import { env } from "../env";
 import { hashPassword, verifyPassword } from "./password";
+import { auditSignIn, blockArchivedClients } from "./sign-in-hooks";
 
 export const auth = betterAuth({
   appName: "Ka'Mello Escapes",
@@ -37,6 +38,10 @@ export const auth = betterAuth({
       await mailer.send(passwordResetEmail(user.email, url));
     },
   },
+  databaseHooks: {
+    session: { create: { before: blockArchivedClients } },
+  },
+  hooks: { after: auditSignIn },
   rateLimit: {
     enabled: true, // Better Auth turns it off outside production unless set
     window: 60,
