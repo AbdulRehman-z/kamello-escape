@@ -8,7 +8,7 @@ The executed development agreement overrides both PRDs. Dates are targets from H
 
 | # | Stage | Dates | Status |
 |---|---|---|---|
-| 1 | Foundation | 7–18 Dec 2026 | Not started |
+| 1 | Foundation | 7–18 Dec 2026 | In progress |
 | 2 | Booking and transport demo | 22 Dec 2026 | Not started |
 | 3 | Core business logic | 23 Dec 2026 – 10 Jan 2027 | Not started |
 | 4 | Portal, providers and payments | 11–24 Jan 2027 | Not started |
@@ -32,7 +32,7 @@ Setup (§1):
 - [ ] Repository, modular monolith, TypeScript frontend and backend
 - [ ] Development, staging and production environments
 - [ ] CI running lint, unit tests, integration tests and migration checks
-- [ ] Environment variable config, with no secrets in source control
+- [x] Environment variable config, with no secrets in source control
 
 Database (§6):
 
