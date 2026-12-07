@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+!api/.env.test
+*.tsbuildinfo
+web/src/routeTree.gen.ts
