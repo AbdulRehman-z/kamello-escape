@@ -545,7 +545,7 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { db } from "./client";
 
-await migrate(db, { migrationsFolder: new URL("../../drizzle", import.meta.url).pathname });
+await migrate(db, { migrationsFolder: `${import.meta.dir}/../../drizzle` });
 console.info("Migrations applied");
 process.exit(0);
 ```
@@ -590,7 +590,7 @@ import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { db } from "../src/db/client";
 
 beforeAll(async () => {
-  await migrate(db, { migrationsFolder: new URL("../drizzle", import.meta.url).pathname });
+  await migrate(db, { migrationsFolder: `${import.meta.dir}/../drizzle` });
 });
 
 // TRUNCATE skips row-level triggers, so the append-only audit table can be cleared in tests.
@@ -610,6 +610,10 @@ import { eq } from "drizzle-orm";
 import { db } from "../src/db/client";
 import { auditEvents, clients } from "../src/db/schema";
 
+// Drizzle query builders are thenables, not Promises, so `.execute()` gives `rejects` a real
+// Promise. Drizzle wraps the Postgres error; the database's own message is on `cause`.
+const rejectedBy = (pattern: RegExp) => ({ cause: { message: expect.stringMatching(pattern) } });
+
 test("audit events cannot be updated or deleted", async () => {
   const [event] = await db
     .insert(auditEvents)
@@ -617,14 +621,18 @@ test("audit events cannot be updated or deleted", async () => {
     .returning();
   if (!event) throw new Error("insert returned nothing");
 
-  expect(
-    db.update(auditEvents).set({ action: "changed" }).where(eq(auditEvents.id, event.id)),
-  ).rejects.toThrow(/append-only/);
-  expect(db.delete(auditEvents).where(eq(auditEvents.id, event.id))).rejects.toThrow(/append-only/);
+  await expect(
+    db.update(auditEvents).set({ action: "changed" }).where(eq(auditEvents.id, event.id)).execute(),
+  ).rejects.toMatchObject(rejectedBy(/append-only/));
+  await expect(
+    db.delete(auditEvents).where(eq(auditEvents.id, event.id)).execute(),
+  ).rejects.toMatchObject(rejectedBy(/append-only/));
 });
 
 test("client email must be stored lowercase", async () => {
-  expect(db.insert(clients).values({ name: "A", email: "Mixed@Example.com" })).rejects.toThrow();
+  await expect(
+    db.insert(clients).values({ name: "A", email: "Mixed@Example.com" }).execute(),
+  ).rejects.toMatchObject(rejectedBy(/clients_email_lowercase/));
 });
 ```
 
