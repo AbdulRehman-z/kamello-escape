@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -39,9 +40,19 @@ export function errorResponse(err: Error, c: Context<PublicEnv>) {
     const status = err.status === 403 ? 403 : 400;
     return c.json(body(c, code, err.message || "The request could not be read."), status);
   }
-  // Log the stack with the request id; never send internal details to the caller.
-  console.error({ requestId: c.get("requestId"), error: err.stack ?? String(err) });
+  // Log with the request id; never send internal details to the caller.
+  console.error({ requestId: c.get("requestId"), error: loggable(err) });
   return c.json(body(c, "INTERNAL", "Something went wrong on our side. Try again."), 500);
+}
+
+// A failed query's message lists its bound values, which can include session tokens.
+// Log the SQL and the database's reason instead.
+function loggable(err: Error) {
+  if (err instanceof DrizzleQueryError) {
+    const reason = err.cause instanceof Error ? err.cause.stack : String(err.cause);
+    return { query: err.query, reason };
+  }
+  return err.stack ?? String(err);
 }
 
 export function routeNotFound(c: Context<PublicEnv>) {

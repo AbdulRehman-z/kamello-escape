@@ -673,7 +673,8 @@ git commit -m "feat(api): add env validation, core schema and append-only audit 
 
 `api/test/http.test.ts`:
 ```ts
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
@@ -693,6 +694,13 @@ const app = new Hono<PublicEnv>()
   })
   .get("/csrf", () => {
     throw new HTTPException(403, { message: "Forbidden" });
+  })
+  .get("/query-failed", () => {
+    throw new DrizzleQueryError(
+      "insert into sessions (token) values ($1)",
+      ["secret-session-token"],
+      new Error("duplicate key value violates unique constraint"),
+    );
   })
   .get("/crash", () => {
     throw new Error("database password=hunter2");
@@ -736,6 +744,17 @@ test("unexpected errors return 500 without leaking the message", async () => {
   expect(await res.text()).not.toContain("hunter2");
 });
 
+test("a failed query is logged without its bound values", async () => {
+  const log = spyOn(console, "error").mockImplementation(() => {});
+  const res = await app.request("/query-failed");
+  const logged = JSON.stringify(log.mock.calls);
+  log.mockRestore();
+
+  expect(res.status).toBe(500);
+  expect(logged).not.toContain("secret-session-token");
+  expect(logged).toContain("duplicate key value");
+});
+
 test("unknown route returns the error shape", async () => {
   const res = await app.request("/nope");
   expect(res.status).toBe(404);
@@ -775,6 +794,7 @@ export type StaffEnv = { Variables: { requestId: string; user: SessionUser } };
 
 `api/src/http/errors.ts`:
 ```ts
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -816,9 +836,19 @@ export function errorResponse(err: Error, c: Context<PublicEnv>) {
     const status = err.status === 403 ? 403 : 400;
     return c.json(body(c, code, err.message || "The request could not be read."), status);
   }
-  // Log the stack with the request id; never send internal details to the caller.
-  console.error({ requestId: c.get("requestId"), error: err.stack ?? String(err) });
+  // Log with the request id; never send internal details to the caller.
+  console.error({ requestId: c.get("requestId"), error: loggable(err) });
   return c.json(body(c, "INTERNAL", "Something went wrong on our side. Try again."), 500);
+}
+
+// A failed query's message lists its bound values, which can include session tokens.
+// Log the SQL and the database's reason instead.
+function loggable(err: Error) {
+  if (err instanceof DrizzleQueryError) {
+    const reason = err.cause instanceof Error ? err.cause.stack : String(err.cause);
+    return { query: err.query, reason };
+  }
+  return err.stack ?? String(err);
 }
 
 export function routeNotFound(c: Context<PublicEnv>) {

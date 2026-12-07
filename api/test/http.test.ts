@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
@@ -18,6 +19,13 @@ const app = new Hono<PublicEnv>()
   })
   .get("/csrf", () => {
     throw new HTTPException(403, { message: "Forbidden" });
+  })
+  .get("/query-failed", () => {
+    throw new DrizzleQueryError(
+      "insert into sessions (token) values ($1)",
+      ["secret-session-token"],
+      new Error("duplicate key value violates unique constraint"),
+    );
   })
   .get("/crash", () => {
     throw new Error("database password=hunter2");
@@ -59,6 +67,17 @@ test("unexpected errors return 500 without leaking the message", async () => {
   const res = await app.request("/crash");
   expect(res.status).toBe(500);
   expect(await res.text()).not.toContain("hunter2");
+});
+
+test("a failed query is logged without its bound values", async () => {
+  const log = spyOn(console, "error").mockImplementation(() => {});
+  const res = await app.request("/query-failed");
+  const logged = JSON.stringify(log.mock.calls);
+  log.mockRestore();
+
+  expect(res.status).toBe(500);
+  expect(logged).not.toContain("secret-session-token");
+  expect(logged).toContain("duplicate key value");
 });
 
 test("unknown route returns the error shape", async () => {
