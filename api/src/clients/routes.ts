@@ -5,11 +5,12 @@ import { writeAudit } from "../audit";
 import { requireStaff } from "../auth/require-role";
 import { db } from "../db/client";
 import { isUniqueViolation } from "../db/errors";
-import { clients } from "../db/schema";
+import { clients, users } from "../db/schema";
 import { AppError, notFound, versionConflict } from "../http/errors";
 import { likePattern, listQuery, offset, pageMeta } from "../http/list";
 import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
+import { createInvitation } from "../invitations/service";
 import { findClient, parseId } from "./queries";
 
 type ClientRow = typeof clients.$inferSelect;
@@ -52,9 +53,10 @@ const patchBody = createBody.partial().extend({
 
 const listParams = listQuery.extend({ status: z.enum(clients.status.enumValues).optional() });
 
+// Covers another client's email and, for clients with portal access, a staff login's email.
 const emailTaken = () =>
-  new AppError(409, "EMAIL_TAKEN", "Another client already uses this email.", {
-    email: ["Another client already uses this email."],
+  new AppError(409, "EMAIL_TAKEN", "This email is already in use.", {
+    email: ["This email is already in use."],
   });
 
 export const clientRoutes = new Hono<StaffEnv>()
@@ -126,6 +128,13 @@ export const clientRoutes = new Hono<StaffEnv>()
           await findClient(id); // throws 404 when the client does not exist
           throw versionConflict();
         }
+        // The portal login uses the client's email, so keep the two in step.
+        if (changes.email && updated.userId) {
+          await tx
+            .update(users)
+            .set({ email: changes.email, version: sql`${users.version} + 1` })
+            .where(eq(users.id, updated.userId));
+        }
         await writeAudit(tx, {
           actorUserId: actor.id,
           action: "client.updated",
@@ -162,4 +171,8 @@ export const clientRoutes = new Hono<StaffEnv>()
       });
     });
     return c.body(null, 204);
+  })
+  .post("/:id/invitations", async (c) => {
+    const data = await createInvitation(c.req.param("id"), c.get("user").id, c.get("requestId"));
+    return c.json({ data }, 201);
   });
