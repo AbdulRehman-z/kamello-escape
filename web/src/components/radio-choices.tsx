@@ -20,10 +20,11 @@ export function RadioChoices<Value extends string>({
 }: RadioChoicesProps<Value>) {
   return (
     <FieldSet data-invalid={Boolean(error)} className={className}>
-      <FieldLegend variant="label" className="mb-0">
+      {/* A legend sits outside the fieldset's flex flow: its margin spaces it, not the gap. */}
+      <FieldLegend variant="label" className="mb-2">
         {legend}
       </FieldLegend>
-      <div className="-mt-3 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label
             key={option.value}

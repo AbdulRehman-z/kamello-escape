@@ -35,7 +35,7 @@ function SupplierDetailsPage() {
   if (query.isPending) {
     return (
       <LoadingPage label="Loading supplier" back={back}>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Skeleton className="h-64" />
           <Skeleton className="h-48" />
         </div>
@@ -74,7 +74,8 @@ function SupplierDetailsPage() {
           </>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      {/* The six-column bookings table needs the full width until it fits beside Contact. */}
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <RelatedBookings supplierId={supplier.id} />
         <div className="flex flex-col gap-6">
           <ContactCard supplier={supplier} />

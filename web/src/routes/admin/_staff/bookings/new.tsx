@@ -103,7 +103,7 @@ function NewBookingPage() {
                 <BookingFields error={mutation.error} />
               </FieldGroup>
             </CardContent>
-            <CardFooter className="justify-end gap-2 border-t">
+            <CardFooter className="flex-wrap justify-end gap-2 border-t">
               <Link to="/admin/bookings" className={buttonVariants({ variant: "ghost" })}>
                 Cancel
               </Link>

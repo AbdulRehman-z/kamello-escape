@@ -180,7 +180,7 @@ function ComponentsTable({ booking, rows }: { booking: BookingDto; rows: Compone
         {rows.map((row) => (
           <TableRow key={row.id}>
             <TableCell className="pl-6">{componentTypeLabel[row.type]}</TableCell>
-            <TableCell className="max-w-[320px] break-words whitespace-normal">
+            <TableCell className="max-w-[320px] min-w-56 break-words whitespace-normal">
               {row.details}
             </TableCell>
             <TableCell className="max-w-[200px] truncate">{row.supplier.name}</TableCell>
