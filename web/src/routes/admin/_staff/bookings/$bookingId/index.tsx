@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArchiveIcon } from "lucide-react";
+import { ArchiveIcon, PencilIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { BackLink } from "@/components/back-link";
 import { LoadingPage } from "@/components/loading-page";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState } from "@/components/query-states";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdjustmentsCard } from "@/features/bookings/adjustments-card";
@@ -96,7 +97,19 @@ function BookingDetailsPage() {
 // Archived bookings show Restore in the notice instead; their other actions are hidden.
 function BookingActions({ booking }: { booking: BookingDto }) {
   if (booking.archivedAt) return null;
-  return <ArchiveBookingButton booking={booking} />;
+  return (
+    <>
+      <ArchiveBookingButton booking={booking} />
+      <Link
+        to="/admin/bookings/$bookingId/edit"
+        params={{ bookingId: booking.id }}
+        className={buttonVariants()}
+      >
+        <PencilIcon data-icon="inline-start" />
+        Edit
+      </Link>
+    </>
+  );
 }
 
 function TripCard({ booking }: { booking: BookingDto }) {
