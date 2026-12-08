@@ -11,7 +11,7 @@
     "dev:api": "bun run --cwd api dev",
     "lint": "biome check .",
     "typecheck": "bun run --cwd api typecheck && bun run --cwd web typecheck",
-    "test": "bun run --cwd api test",
+    "test": "bun run --cwd api test && bun run --cwd web test",
     "dev:web": "bun run --cwd web dev",
     "build:web": "bun run --cwd web build"
   },

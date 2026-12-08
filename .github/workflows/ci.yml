@@ -18,6 +18,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      # The build regenerates web/src/routeTree.gen.ts. A diff means someone added a
+      # route without committing the regenerated file.
+      - run: bun run build:web
+      - run: git diff --exit-code web/src/routeTree.gen.ts
       - run: bun run typecheck
       - run: bun run --cwd api db:check
       - run: bun run test

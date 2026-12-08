@@ -5,7 +5,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!design", "!.impeccable", "!**/drizzle/meta", "!docs"]
+    "includes": [
+      "**",
+      "!design",
+      "!.impeccable",
+      "!**/drizzle/meta",
+      "!docs",
+      "!web/src/routeTree.gen.ts"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
