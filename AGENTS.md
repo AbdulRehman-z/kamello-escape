@@ -43,7 +43,7 @@ Report only what needs the user's decision or cannot be verified without running
 
 ## TypeScript
 
-- Always use `type`. Never use `interface`.
+- Always use `type`. Never use `interface`, except where TypeScript requires one to extend a library's types (module augmentation, such as TanStack Router's `Register`). Mark each such place with a comment and a lint-ignore that say why.
 - No complex type gymnastics: no deeply nested conditional types, no clever mapped-type tricks, no type-level programming. If a type is hard to read, simplify the code it describes.
 - No `any`. Use `unknown` and narrow it when the type is truly unknown.
 - Validate all external input (requests, webhooks, env vars) at the boundary and derive types from the validation schema.

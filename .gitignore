@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+!api/.env.test
+*.tsbuildinfo
+
+# Local notes for Claude: decision log and local instructions
+DECISIONS.local.md
+CLAUDE.local.md

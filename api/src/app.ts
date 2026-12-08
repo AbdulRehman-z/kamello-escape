@@ -1,0 +1,38 @@
+import { type Context, Hono } from "hono";
+import { csrf } from "hono/csrf";
+import { requestId } from "hono/request-id";
+import { secureHeaders } from "hono/secure-headers";
+import { auth } from "./auth/auth";
+import { sessionRoutes } from "./auth/session";
+import { clientRoutes } from "./clients/routes";
+import { env } from "./env";
+import { errorResponse, routeNotFound } from "./http/errors";
+import type { PublicEnv } from "./http/types";
+import { activationRoutes } from "./invitations/activation";
+import { invitationRoutes } from "./invitations/routes";
+
+// Hands a request to Better Auth unchanged.
+const betterAuth = (c: Context<PublicEnv>) => auth.handler(c.req.raw);
+
+export const app = new Hono<PublicEnv>()
+  .use(requestId())
+  .use(secureHeaders())
+  // Rejects form posts from other sites. JSON from other origins is already blocked: there is no CORS.
+  .use(csrf({ origin: env.WEB_ORIGIN }))
+  .route("/api/v1/auth/activate", activationRoutes)
+  .route("/api/v1/auth/session", sessionRoutes)
+  // Only the Better Auth endpoints the app uses. The rest (get-session, list-sessions and
+  // others) return session tokens in their bodies or are not part of Phase 1, so they 404.
+  .post("/api/v1/auth/sign-in/email", betterAuth)
+  .post("/api/v1/auth/sign-out", betterAuth)
+  .post("/api/v1/auth/request-password-reset", betterAuth)
+  .post("/api/v1/auth/reset-password", betterAuth)
+  // The emailed reset link lands here; Better Auth checks the token and redirects to the web page.
+  .get("/api/v1/auth/reset-password/:token", betterAuth)
+  .route("/api/v1/clients", clientRoutes)
+  .route("/api/v1/invitations", invitationRoutes);
+
+app.onError(errorResponse);
+app.notFound(routeNotFound);
+
+export type AppType = typeof app;

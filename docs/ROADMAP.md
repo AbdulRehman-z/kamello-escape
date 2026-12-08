@@ -8,7 +8,7 @@ The executed development agreement overrides both PRDs. Dates are targets from H
 
 | # | Stage | Dates | Status |
 |---|---|---|---|
-| 1 | Foundation | 7–18 Dec 2026 | Not started |
+| 1 | Foundation | 7–18 Dec 2026 | In progress |
 | 2 | Booking and transport demo | 22 Dec 2026 | Not started |
 | 3 | Core business logic | 23 Dec 2026 – 10 Jan 2027 | Not started |
 | 4 | Portal, providers and payments | 11–24 Jan 2027 | Not started |
@@ -29,37 +29,38 @@ Handover PRD §7: "Foundation, auth, database, client and booking screens, compo
 
 Setup (§1):
 
-- [ ] Repository, modular monolith, TypeScript frontend and backend
+- [x] Repository, modular monolith, TypeScript frontend and backend
 - [ ] Development, staging and production environments
-- [ ] CI running lint, unit tests, integration tests and migration checks
-- [ ] Environment variable config, with no secrets in source control
+- [x] CI running lint, unit tests, integration tests and migration checks
+- [x] Environment variable config, with no secrets in source control
 
 Database (§6):
 
-- [ ] Drizzle schema and migrations. All mutable tables have `id`, `created_at`, `updated_at`, `version`
-- [ ] Tables: users, roles, sessions, invitations, clients, bookings, booking_adjustments, suppliers, booking_components, passengers, documents, audit_events
+- [ ] Drizzle schema and migrations. All mutable tables have `id`, `created_at`, `updated_at`, `version` (Better Auth's sessions, accounts and verifications have no `version`, approved 7 Dec 2026)
+- [ ] Tables (users, sessions, invitations, clients, audit_events done; the rest arrive in Stage 1c; roles are a column, see open decisions): users, roles, sessions, invitations, clients, bookings, booking_adjustments, suppliers, booking_components, passengers, documents, audit_events
 - [ ] Money as integer minor units plus ISO currency. Timestamps in UTC (§4)
-- [ ] Seed script for the first privileged admin
+- [x] Seed script for the first privileged admin
 
 API conventions (§5):
 
-- [ ] Base path `/api/v1`, JSON, UUIDs, ISO 8601 UTC timestamps
-- [ ] List responses `{data, meta:{page,limit,total}}`, pagination (`limit` max 100), `q`, `status`, `from`, `to`, stable sorting
-- [ ] Error shape `{error:{code,message,fieldErrors,requestId}}` and the status codes listed in §5
-- [ ] Optimistic version checks on edits
-- [ ] Audit events for sensitive actions
+- [x] Base path `/api/v1`, JSON, UUIDs, ISO 8601 UTC timestamps
+- [ ] List responses `{data, meta:{page,limit,total}}`, pagination (`limit` max 100), `q`, `status`, `from`, `to`, stable sorting (done for clients; `from`/`to` arrive with bookings)
+- [x] Error shape `{error:{code,message,fieldErrors,requestId}}` and the status codes listed in §5
+- [x] Optimistic version checks on edits
+- [x] Audit events for sensitive actions (append-only table; clients and invitations write them)
 
 Auth and access (§1, §5, §6 "Security and operations"):
 
-- [ ] Better Auth with public sign-up disabled, password hashing with Argon2id
-- [ ] HttpOnly SameSite cookies, CSRF protection, rate limits
-- [ ] Role check and object-level ownership check on every endpoint
+- [x] Better Auth with public sign-up disabled, password hashing with Argon2id
+- [x] HttpOnly SameSite cookies, CSRF protection, rate limits
+- [ ] Role check and object-level ownership check on every endpoint (role checks on all staff endpoints; ownership checks arrive with `/me` routes)
 - [ ] `/me` routes take the client identity from the session only
+- Session read through `GET /api/v1/auth/session`; Better Auth endpoints allowlisted (Plan 1b).
 
 Admin screens:
 
-- [ ] A01 Admin login, A02 Forgot password, A03 Reset password, A04 Access/session error
-- [ ] A08 All clients, A09 Create client, A10 Client profile, A11 Edit client, A12 Client invitation
+- [x] A01 Admin login, A02 Forgot password, A03 Reset password, A04 Access/session error
+- [x] A08 All clients, A09 Create client, A10 Client profile, A11 Edit client, A12 Client invitation
 - [ ] A13 All bookings, A14 Create booking, A15 Booking details, A16 Edit booking
 - [ ] A17 Booking components, A18 Add/edit component, A19 Passenger management, A20 Booking documents
 - [ ] A22 All suppliers, A23 Supplier details (basic, needed because components reference a supplier)
@@ -67,7 +68,7 @@ Admin screens:
 
 Client screens:
 
-- [ ] C01 Client login, C02 Invitation activation, C03 Forgot password, C04 Reset password
+- [x] C01 Client login, C02 Invitation activation, C03 Forgot password, C04 Reset password
 
 Infrastructure:
 
@@ -258,7 +259,7 @@ Handover PRD §7 "Handover and open decisions":
 - [ ] Reminder timing
 - [ ] Hosting and domain
 - [ ] Original logo asset
-- [ ] Admin roles and permissions
+- [ ] Admin roles and permissions. Until decided, roles are a `users.role` column: owner, admin, client
 - [ ] Data retention periods, backup frequency, RPO and RTO
 
 ## Out of scope (Phase 2, needs written approval)

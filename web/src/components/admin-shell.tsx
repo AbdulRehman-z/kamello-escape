@@ -1,0 +1,132 @@
+import { Link, useMatchRoute } from "@tanstack/react-router";
+import { ChevronsUpDownIcon, LogOutIcon, UsersIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { BrandMark } from "@/components/brand";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { useSignOut } from "@/features/auth/use-sign-out";
+import type { SessionUser } from "@/lib/auth";
+
+const roleLabel: Record<SessionUser["role"], string> = {
+  owner: "Privileged admin",
+  admin: "Admin",
+  client: "Client",
+};
+
+// "Tamika Rolle" becomes "TR".
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-3 px-2 py-2">
+      <BrandMark />
+      <div className="flex min-w-0 flex-col">
+        <span className="truncate font-semibold text-sidebar-accent-foreground">
+          Ka'Mello Escapes
+        </span>
+        <span className="text-xs text-sidebar-muted-foreground">Admin</span>
+      </div>
+    </div>
+  );
+}
+
+function UserMenu({ user }: { user: SessionUser }) {
+  const signOut = useSignOut("staff");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
+        <Avatar className="size-8">
+          <AvatarFallback className="bg-sidebar-accent text-sidebar-primary">
+            {initials(user.name)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex min-w-0 flex-1 flex-col text-left">
+          <span className="truncate font-medium text-sidebar-accent-foreground">{user.name}</span>
+          <span className="truncate text-xs text-sidebar-muted-foreground">
+            {roleLabel[user.role]}
+          </span>
+        </div>
+        <ChevronsUpDownIcon className="text-sidebar-muted-foreground" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuItem disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+            <LogOutIcon />
+            Sign out
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+// Signed-in staff layout: black sidebar on wide screens, a top bar with a menu button on phones.
+export function AdminShell({ user, children }: { user: SessionUser; children: ReactNode }) {
+  const matchRoute = useMatchRoute();
+  return (
+    <SidebarProvider>
+      <Sidebar collapsible="offcanvas">
+        <SidebarHeader className="border-b border-sidebar-border">
+          <Brand />
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    isActive={Boolean(matchRoute({ to: "/admin/clients", fuzzy: true }))}
+                    render={<Link to="/admin/clients" />}
+                  >
+                    <UsersIcon />
+                    Clients
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+        <SidebarFooter className="border-t border-sidebar-border">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <UserMenu user={user} />
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset>
+        <header className="flex h-14 items-center gap-3 border-b bg-card px-4 md:hidden">
+          <SidebarTrigger />
+          <span className="font-semibold">Ka'Mello Escapes</span>
+        </header>
+        <main className="w-full max-w-[1384px] px-4 py-6 md:px-8 md:py-8">{children}</main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

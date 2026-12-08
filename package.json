@@ -1,0 +1,21 @@
+{
+  "name": "kamello-escape",
+  "private": true,
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "db:up": "podman-compose up -d",
+    "db:down": "podman-compose down",
+    "dev:api": "bun run --cwd api dev",
+    "lint": "biome check .",
+    "typecheck": "bun run --cwd api typecheck && bun run --cwd web typecheck",
+    "test": "bun run --cwd api test && bun run --cwd web test",
+    "dev:web": "bun run --cwd web dev",
+    "build:web": "bun run --cwd web build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10"
+  }
+}
