@@ -29,7 +29,7 @@ Handover PRD §7: "Foundation, auth, database, client and booking screens, compo
 
 Setup (§1):
 
-- [ ] Repository, modular monolith, TypeScript frontend and backend (API done in Stage 1a; web app in 1b)
+- [x] Repository, modular monolith, TypeScript frontend and backend
 - [ ] Development, staging and production environments
 - [x] CI running lint, unit tests, integration tests and migration checks
 - [x] Environment variable config, with no secrets in source control
@@ -55,11 +55,12 @@ Auth and access (§1, §5, §6 "Security and operations"):
 - [x] HttpOnly SameSite cookies, CSRF protection, rate limits
 - [ ] Role check and object-level ownership check on every endpoint (role checks on all staff endpoints; ownership checks arrive with `/me` routes)
 - [ ] `/me` routes take the client identity from the session only
+- Session read through `GET /api/v1/auth/session`; Better Auth endpoints allowlisted (Plan 1b).
 
 Admin screens:
 
-- [ ] A01 Admin login, A02 Forgot password, A03 Reset password, A04 Access/session error
-- [ ] A08 All clients, A09 Create client, A10 Client profile, A11 Edit client, A12 Client invitation
+- [x] A01 Admin login, A02 Forgot password, A03 Reset password, A04 Access/session error
+- [x] A08 All clients, A09 Create client, A10 Client profile, A11 Edit client, A12 Client invitation
 - [ ] A13 All bookings, A14 Create booking, A15 Booking details, A16 Edit booking
 - [ ] A17 Booking components, A18 Add/edit component, A19 Passenger management, A20 Booking documents
 - [ ] A22 All suppliers, A23 Supplier details (basic, needed because components reference a supplier)
@@ -67,7 +68,7 @@ Admin screens:
 
 Client screens:
 
-- [ ] C01 Client login, C02 Invitation activation, C03 Forgot password, C04 Reset password
+- [x] C01 Client login, C02 Invitation activation, C03 Forgot password, C04 Reset password
 
 Infrastructure:
 
