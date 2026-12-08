@@ -3,7 +3,7 @@ import { and, count, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { writeAudit } from "../audit";
 import { db } from "../db/client";
-import { auditEvents, clients } from "../db/schema";
+import { auditEvents, clients, users } from "../db/schema";
 
 // Per-account lockout: stops password guessing spread across many IP addresses,
 // which the per-IP rate limit in auth.ts cannot see.
@@ -11,7 +11,17 @@ const LOCK_AFTER_FAILURES = 10;
 const LOCK_WINDOW_MINUTES = 15;
 
 // Runs before Better Auth stores a new session, so it stops every sign-in path.
-export async function blockArchivedClients(session: { userId: string }) {
+export async function blockClosedAccounts(session: { userId: string }) {
+  const [user] = await db
+    .select({ deactivatedAt: users.deactivatedAt })
+    .from(users)
+    .where(eq(users.id, session.userId));
+  if (user?.deactivatedAt) {
+    throw new APIError("FORBIDDEN", {
+      code: "ACCOUNT_CLOSED",
+      message: "This account is deactivated. Ask a privileged admin to reactivate it.",
+    });
+  }
   const [client] = await db
     .select({ status: clients.status })
     .from(clients)

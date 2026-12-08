@@ -6,7 +6,7 @@ import { passwordResetEmail } from "../email/messages";
 import { emails } from "../email/queue";
 import { env } from "../env";
 import { hashPassword, verifyPassword } from "./password";
-import { afterSignIn, blockArchivedClients, lockOutRepeatedFailures } from "./sign-in-hooks";
+import { afterSignIn, blockClosedAccounts, lockOutRepeatedFailures } from "./sign-in-hooks";
 
 export const auth = betterAuth({
   appName: "Ka'Mello Escapes",
@@ -39,7 +39,7 @@ export const auth = betterAuth({
     },
   },
   databaseHooks: {
-    session: { create: { before: blockArchivedClients } },
+    session: { create: { before: blockClosedAccounts } },
   },
   hooks: { before: lockOutRepeatedFailures, after: afterSignIn },
   rateLimit: {

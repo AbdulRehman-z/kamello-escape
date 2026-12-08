@@ -47,6 +47,8 @@ export const users = pgTable(
     emailVerified: boolean().notNull().default(false),
     image: text(),
     role: userRole().notNull().default("client"),
+    // Set by a privileged admin in A50. A deactivated account can't sign in.
+    deactivatedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     version: version(),
@@ -136,9 +138,9 @@ export const invitations = pgTable(
   "invitations",
   {
     id: id(),
-    clientId: uuid()
-      .notNull()
-      .references(() => clients.id),
+    // A row invites a client to the portal or a staff member to the admin, never both.
+    clientId: uuid().references(() => clients.id),
+    userId: uuid().references(() => users.id),
     // SHA-256 of the token. The token itself is only ever in the emailed link.
     tokenHash: text().notNull().unique(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
@@ -151,7 +153,11 @@ export const invitations = pgTable(
     updatedAt: updatedAt(),
     version: version(),
   },
-  (t) => [index().on(t.clientId)],
+  (t) => [
+    index().on(t.clientId),
+    index().on(t.userId),
+    check("invitations_one_target", sql`(${t.clientId} IS NULL) <> (${t.userId} IS NULL)`),
+  ],
 );
 
 // Append-only. A trigger (migration 0001) rejects UPDATE and DELETE.

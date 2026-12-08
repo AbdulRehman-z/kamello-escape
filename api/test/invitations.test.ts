@@ -43,6 +43,7 @@ test("invitation emails a single-use link and activation lets the client sign in
   expect((await preview.json()).data).toEqual({
     name: "Marcus Pinder",
     email: "m.pinder@example.com",
+    audience: "client",
   });
 
   expect((await activate(token)).status).toBe(204);
