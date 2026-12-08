@@ -114,3 +114,33 @@
     @apply bg-background text-sm text-foreground antialiased;
   }
 }
+
+/* Page changes (router.tsx) cross-fade the content while the sidebar stays put. With motion
+   allowed, the old page fades out quickly and the new one rises into place; with reduced motion,
+   the browser's plain fade stays and nothing moves. */
+[data-slot="sidebar-container"] {
+  view-transition-name: admin-sidebar;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: 120ms ease-out both page-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: 240ms cubic-bezier(0.16, 1, 0.3, 1) both page-in;
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

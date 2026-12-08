@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { ApiError } from "./api";
+import { toast } from "@/components/ui/toast";
+import { ApiError, isGone } from "./api";
 import { sessionQuery } from "./auth";
 
 // Our API answers 401 UNAUTHENTICATED when a session has expired or was revoked.
@@ -15,7 +16,22 @@ export const shouldRetry = (failureCount: number, error: unknown) => {
 
 export function createQueryClient(onSessionEnd: () => void) {
   const queryClient: QueryClient = new QueryClient({
-    queryCache: new QueryCache({ onError: handle }),
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        handle(error);
+        // Pages keep showing what loaded before, so say the refresh failed. One shared id keeps
+        // several failed requests from stacking several toasts.
+        const keptOnScreen = query.state.data !== undefined && !isGone(error);
+        if (keptOnScreen && !isSessionEnd(error)) {
+          toast.add({
+            id: "refresh-failed",
+            type: "error",
+            title: "The latest changes didn't load",
+            description: "You're seeing what loaded before. It tries again when you come back.",
+          });
+        }
+      },
+    }),
     mutationCache: new MutationCache({ onError: handle }),
     defaultOptions: { queries: { retry: shouldRetry } },
   });

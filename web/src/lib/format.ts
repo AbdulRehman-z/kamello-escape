@@ -16,3 +16,16 @@ export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(is
 
 // "Tamika Rolle" becomes "Tamika", for greetings.
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
+
+// Calendar dates ("2027-03-14") have no time zone. Format them in UTC so the day never shifts.
+const calendarFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" });
+const toUtcDate = (date: string) => new Date(`${date}T00:00:00Z`);
+
+// "Mar 14, 2027"
+export const formatCalendarDate = (date: string) => calendarFormat.format(toUtcDate(date));
+
+// "Mar 14 – 21, 2027", or one date when there is no end.
+export function formatDateRange(start: string, end: string | null) {
+  if (!end || end === start) return formatCalendarDate(start);
+  return calendarFormat.formatRange(toUtcDate(start), toUtcDate(end));
+}

@@ -8,8 +8,12 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
+        // Something went wrong: tinted like warning so it stands out from neutral notices.
         destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+          "border-destructive/30 bg-destructive/10 text-destructive *:data-[slot=alert-description]:text-destructive *:[svg]:text-current",
+        // Something to check before going on, such as more passengers than the booking's count.
+        warning:
+          "border-warning/30 bg-warning/10 text-warning *:data-[slot=alert-description]:text-warning *:[svg]:text-current",
         // Good news that needs reading, such as "check your email".
         highlight:
           "border-highlight-foreground/25 bg-highlight text-highlight-foreground *:data-[slot=alert-description]:text-highlight-foreground",

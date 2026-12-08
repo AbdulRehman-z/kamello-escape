@@ -1,11 +1,16 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
+  bigint,
   boolean,
+  char,
   check,
   customType,
+  date,
   index,
   integer,
   pgEnum,
+  pgSequence,
   pgTable,
   text,
   timestamp,
@@ -171,4 +176,204 @@ export const auditEvents = pgTable(
       .on(sql`(${t.metadata}->>'email')`, t.createdAt)
       .where(sql`${t.action} = 'user.sign_in_failed'`),
   ],
+);
+
+// Money in minor units (cents for USD). Postgres stores 64-bit integers; Drizzle reads them as
+// JavaScript numbers, which are exact for every amount the checks below allow.
+export const MAX_MINOR = 100_000_000_000;
+const minor = () => bigint({ mode: "number" });
+const minorInRange = (column: AnyPgColumn) =>
+  sql`${column} BETWEEN 0 AND ${sql.raw(String(MAX_MINOR))}`;
+
+// Calendar dates (travel dates, birth dates) have no time zone. Read them as "YYYY-MM-DD".
+const calendarDate = () => date({ mode: "string" });
+
+export const supplierCategory = pgEnum("supplier_category", [
+  "airline",
+  "cruise_line",
+  "hotel",
+  "resort",
+  "tour_operator",
+  "transport",
+  "host_agency",
+  "other",
+]);
+export const supplierStatus = pgEnum("supplier_status", ["active", "archived"]);
+
+export const suppliers = pgTable(
+  "suppliers",
+  {
+    id: id(),
+    name: text().notNull(),
+    category: supplierCategory().notNull(),
+    contactName: text(),
+    email: text(),
+    phone: text(),
+    // Ka'Mello's account or agency ID with this supplier.
+    reference: text(),
+    notes: text(),
+    status: supplierStatus().notNull().default("active"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    check("suppliers_email_lowercase", sql`${t.email} = lower(${t.email})`),
+    index().on(t.status),
+    index().on(t.name),
+  ],
+);
+
+// Readable booking references: BK-1001, BK-1002, ... A rolled-back insert leaves a gap.
+export const bookingReferenceSeq = pgSequence("booking_reference_seq", { startWith: 1001 });
+
+export const bookingType = pgEnum("booking_type", ["hotel", "resort", "cruise", "package"]);
+// "cancelled" arrives with A21 cancellation in Stage 4.
+export const bookingStatus = pgEnum("booking_status", [
+  "draft",
+  "pending",
+  "confirmed",
+  "completed",
+]);
+
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: id(),
+    reference: text().notNull().unique().default(sql`'BK-' || nextval('booking_reference_seq')`),
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id),
+    title: text().notNull(),
+    type: bookingType().notNull(),
+    destination: text().notNull(),
+    startDate: calendarDate().notNull(),
+    endDate: calendarDate().notNull(),
+    passengerCount: integer().notNull(),
+    totalMinor: minor().notNull(),
+    // Fixed when the booking is created, so component costs are always in this currency.
+    currency: char({ length: 3 }).notNull(),
+    // Staff only. Never shown to the client.
+    notes: text(),
+    status: bookingStatus().notNull().default("draft"),
+    archivedAt: timestamp({ withTimezone: true }),
+    archivedBy: uuid().references(() => users.id),
+    createdBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    check("bookings_dates_in_order", sql`${t.endDate} >= ${t.startDate}`),
+    check("bookings_passenger_count_range", sql`${t.passengerCount} BETWEEN 1 AND 999`),
+    check("bookings_total_range", minorInRange(t.totalMinor)),
+    index().on(t.clientId),
+    index().on(t.status),
+    index().on(t.startDate),
+    index().on(t.createdAt),
+  ],
+);
+
+// Append-only. A trigger (migration 0004) rejects UPDATE and DELETE.
+export const bookingAdjustments = pgTable(
+  "booking_adjustments",
+  {
+    id: id(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id),
+    previousTotalMinor: minor().notNull(),
+    newTotalMinor: minor().notNull(),
+    deltaMinor: minor().notNull(),
+    currency: char({ length: 3 }).notNull(),
+    reason: text().notNull(),
+    actorUserId: uuid()
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      "booking_adjustments_delta_matches",
+      sql`${t.deltaMinor} = ${t.newTotalMinor} - ${t.previousTotalMinor}`,
+    ),
+    index().on(t.bookingId),
+  ],
+);
+
+export const componentType = pgEnum("component_type", [
+  "flight",
+  "hotel",
+  "cruise",
+  "transport",
+  "other",
+]);
+// Labels staff set by hand. They never mean a supplier confirmed or was paid automatically.
+export const componentStatus = pgEnum("component_status", [
+  "pending",
+  "partially_paid",
+  "paid",
+  "booked",
+  "confirmed",
+]);
+
+export const bookingComponents = pgTable(
+  "booking_components",
+  {
+    id: id(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id),
+    supplierId: uuid()
+      .notNull()
+      .references(() => suppliers.id),
+    type: componentType().notNull(),
+    details: text().notNull(),
+    reference: text(),
+    startDate: calendarDate().notNull(),
+    endDate: calendarDate(),
+    status: componentStatus().notNull().default("pending"),
+    // Supplier cost. Staff only.
+    costMinor: minor(),
+    // Removing a component hides it. The row stays because it can carry a supplier cost.
+    removedAt: timestamp({ withTimezone: true }),
+    removedBy: uuid().references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    check(
+      "booking_components_dates_in_order",
+      sql`${t.endDate} IS NULL OR ${t.endDate} >= ${t.startDate}`,
+    ),
+    check(
+      "booking_components_cost_range",
+      sql`${t.costMinor} IS NULL OR ${minorInRange(t.costMinor)}`,
+    ),
+    index().on(t.bookingId),
+    index().on(t.supplierId),
+  ],
+);
+
+export const passengerType = pgEnum("passenger_type", ["adult", "child", "infant"]);
+
+export const passengers = pgTable(
+  "passengers",
+  {
+    id: id(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id),
+    // As on the passport. No passport or other ID numbers are stored.
+    fullName: text().notNull(),
+    type: passengerType().notNull(),
+    dateOfBirth: calendarDate(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [index().on(t.bookingId)],
 );

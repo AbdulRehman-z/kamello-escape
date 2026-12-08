@@ -86,3 +86,16 @@ test("signing in sends staff back to the page they asked for, and a second click
   await waitFor(() => expect(router.state.location.pathname).toBe("/admin/clients/c1"));
   expect(api.requests.filter((r) => r.path.endsWith("/sign-in/email"))).toHaveLength(1);
 });
+
+test("the eye button shows and hides the password", async () => {
+  api = fakeApi({ "GET /api/v1/auth/session": () => json({ data: null }) });
+  renderApp("/admin/login");
+  const password = await screen.findByLabelText("Password");
+  const toggle = screen.getByRole("button", { name: "Show password" });
+  expect(password.getAttribute("type")).toBe("password");
+  fireEvent.click(toggle);
+  expect(password.getAttribute("type")).toBe("text");
+  expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(toggle);
+  expect(password.getAttribute("type")).toBe("password");
+});

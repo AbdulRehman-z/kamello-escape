@@ -22,6 +22,27 @@
       "when": 1796658223154,
       "tag": "0002_failed_sign_in_index",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796720218443,
+      "tag": "0003_bookings_and_suppliers",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796720222589,
+      "tag": "0004_append_only_booking_adjustments",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796732003754,
+      "tag": "0005_drop_lead_passenger",
+      "breakpoints": true
     }
   ]
 }

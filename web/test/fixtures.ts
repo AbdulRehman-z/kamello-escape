@@ -20,3 +20,92 @@ export const listOf = (rows: object[], total = rows.length) => ({
   data: rows,
   meta: { page: 1, limit: 25, total },
 });
+
+// A booking as GET /api/v1/bookings/:id returns it. List items are the same minus the last three.
+export function bookingRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "b1",
+    reference: "BK-1048",
+    client: { id: "c1", name: "Marcus Pinder" },
+    title: "Western Caribbean cruise",
+    type: "cruise",
+    destination: "Cozumel & Roatán",
+    startDate: "2027-03-14",
+    endDate: "2027-03-21",
+    passengerCount: 2,
+    totalMinor: 684000,
+    currency: "USD",
+    status: "pending",
+    archivedAt: null,
+    version: 1,
+    notes: "Client wants a late checkout.",
+    createdAt: "2026-12-07T14:00:00.000Z",
+    updatedAt: "2026-12-07T14:00:00.000Z",
+    ...overrides,
+  };
+}
+
+export function adjustmentRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "adj1",
+    previousTotalMinor: 684000,
+    newTotalMinor: 698000,
+    deltaMinor: 14000,
+    currency: "USD",
+    reason: "Cabin upgrade",
+    actorName: "Simone Knowles",
+    createdAt: "2026-12-08T15:00:00.000Z",
+    ...overrides,
+  };
+}
+
+export function supplierRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "s1",
+    name: "Coral Line Cruises",
+    category: "cruise_line",
+    contactName: "Rita Vasquez",
+    email: "groups@coralline.example",
+    phone: "+1 954 555 0188",
+    reference: "CL-BS-20417",
+    notes: null,
+    status: "active",
+    createdAt: "2026-12-07T14:00:00.000Z",
+    updatedAt: "2026-12-07T14:00:00.000Z",
+    version: 1,
+    ...overrides,
+  };
+}
+
+export function componentRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "k1",
+    bookingId: "b1",
+    supplier: { id: "s1", name: "Coral Line Cruises" },
+    type: "cruise",
+    details: "Coral Serenade, 7 nights, balcony cabin 8142",
+    reference: "CL-77812",
+    startDate: "2027-03-14",
+    endDate: "2027-03-21",
+    status: "partially_paid",
+    costMinor: 512400,
+    createdAt: "2026-12-07T14:00:00.000Z",
+    updatedAt: "2026-12-07T14:00:00.000Z",
+    version: 1,
+    ...overrides,
+  };
+}
+
+export function passengerRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "p1",
+    bookingId: "b1",
+    fullName: "Tamika Rolle",
+    type: "adult",
+    dateOfBirth: "1988-04-17",
+    createdAt: "2026-12-07T14:00:00.000Z",
+    updatedAt: "2026-12-07T14:00:00.000Z",
+    version: 1,
+    ...overrides,
+  };
+}

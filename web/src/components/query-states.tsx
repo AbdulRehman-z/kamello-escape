@@ -42,7 +42,7 @@ export function ErrorState({ error, title, onRetry, notFound }: ErrorStateProps)
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyMedia variant="icon">
+        <EmptyMedia variant="icon" className="bg-destructive/10 text-destructive">
           <CircleAlertIcon />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>

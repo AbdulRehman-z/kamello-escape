@@ -1,6 +1,6 @@
-import { spyOn } from "bun:test";
+import { expect, spyOn } from "bun:test";
 import { createMemoryHistory } from "@tanstack/react-router";
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { App } from "@/app";
 import { createAppRouter } from "@/router";
 
@@ -63,4 +63,21 @@ export function renderApp(path: string) {
   const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
   const view = render(<App router={router} />);
   return { router, ...view };
+}
+
+// Opens the date picker labelled `label` and chooses `date` ("2027-03-14") from its calendar.
+export async function pickDate(label: string, date: string) {
+  fireEvent.click(screen.getByLabelText(label));
+  const [year, month, day] = date.split("-");
+  fireEvent.change(await screen.findByRole("combobox", { name: "Choose the Year" }), {
+    target: { value: String(Number(year)) },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "Choose the Month" }), {
+    target: { value: String(Number(month) - 1) },
+  });
+  const monthName = new Date(`${date}T00:00:00`).toLocaleString("en-US", { month: "long" });
+  const dayLabel = new RegExp(`${monthName} ${Number(day)}(st|nd|rd|th), ${year}`);
+  fireEvent.click(screen.getByRole("button", { name: dayLabel }));
+  // Choosing a day closes the calendar; wait so the next picker's calendar is the only one.
+  await waitFor(() => expect(screen.queryAllByRole("dialog").length).toBe(0));
 }
