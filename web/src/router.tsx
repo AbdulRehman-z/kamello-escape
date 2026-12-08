@@ -22,6 +22,9 @@ export function createAppRouter(history?: RouterHistory) {
     history,
     context: { queryClient },
     defaultPreload: "intent",
+    // Page changes cross-fade through the browser's view transitions (styles.css). Filters and
+    // search change only the query string, often per keystroke, so they skip it.
+    defaultViewTransition: { types: ({ pathChanged }) => (pathChanged ? ["page"] : false) },
     scrollRestoration: true,
   });
   return router;

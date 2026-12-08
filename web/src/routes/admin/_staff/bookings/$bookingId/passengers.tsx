@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArchiveIcon, CircleAlertIcon, LockIcon, PlusIcon } from "lucide-react";
+import { ArchiveIcon, LockIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { BackLink } from "@/components/back-link";
 import { FormAlert } from "@/components/form-alert";
@@ -151,8 +151,8 @@ function PassengersArea({ booking }: { booking: BookingDto }) {
           {rows.length} of {booking.passengerCount} added
         </p>
         {rows.length > booking.passengerCount && (
-          <Alert>
-            <CircleAlertIcon />
+          <Alert variant="warning">
+            <TriangleAlertIcon />
             <AlertTitle>More passengers than the booking's count</AlertTitle>
             <AlertDescription>
               The booking is for {booking.passengerCount}. If more people are travelling,{" "}
