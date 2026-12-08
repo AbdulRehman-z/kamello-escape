@@ -1,0 +1,47 @@
+import { FieldError, FieldLegend, FieldSet } from "@/components/ui/field";
+
+type RadioChoicesProps<Value extends string> = {
+  legend: string;
+  name: string;
+  options: readonly { value: Value; label: string }[];
+  defaultValue?: Value;
+  error?: string;
+  className?: string;
+};
+
+// A labelled group of native radio buttons styled as tiles.
+export function RadioChoices<Value extends string>({
+  legend,
+  name,
+  options,
+  defaultValue,
+  error,
+  className,
+}: RadioChoicesProps<Value>) {
+  return (
+    <FieldSet data-invalid={Boolean(error)} className={className}>
+      <FieldLegend variant="label" className="mb-0">
+        {legend}
+      </FieldLegend>
+      <div className="-mt-3 flex flex-wrap gap-2">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className="flex h-10 cursor-pointer items-center gap-2 rounded-md border px-3 has-checked:border-primary has-checked:bg-accent has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              defaultChecked={option.value === defaultValue}
+              aria-invalid={Boolean(error)}
+              className="size-4 accent-primary"
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+      <FieldError className="-mt-3">{error}</FieldError>
+    </FieldSet>
+  );
+}

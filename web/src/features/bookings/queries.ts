@@ -1,0 +1,76 @@
+import { keepPreviousData, type QueryClient, queryOptions } from "@tanstack/react-query";
+import type { InferResponseType } from "hono/client";
+import { client, readJson } from "@/lib/api";
+
+export type BookingList = InferResponseType<typeof client.bookings.$get>;
+export type BookingListItem = BookingList["data"][number];
+export type BookingDto = InferResponseType<(typeof client.bookings)[":id"]["$get"]>["data"];
+export type BookingStatus = BookingDto["status"];
+export type BookingType = BookingDto["type"];
+export type AdjustmentDto = InferResponseType<
+  (typeof client.bookings)[":id"]["adjustments"]["$get"]
+>["data"][number];
+
+export const BOOKINGS_PAGE_SIZE = 25;
+
+export type BookingListSearch = {
+  page: number;
+  q?: string;
+  status?: BookingStatus;
+  type?: BookingType;
+  from?: string;
+  to?: string;
+  archived?: boolean;
+};
+
+export const bookingListQuery = (search: BookingListSearch) =>
+  queryOptions({
+    queryKey: ["bookings", "list", search],
+    queryFn: () =>
+      readJson(
+        client.bookings.$get({
+          query: {
+            page: String(search.page),
+            limit: String(BOOKINGS_PAGE_SIZE),
+            q: search.q,
+            status: search.status,
+            type: search.type,
+            from: search.from,
+            to: search.to,
+            archived: search.archived ? "true" : undefined,
+          },
+        }),
+      ),
+    // Keep showing the current page while the next one loads.
+    placeholderData: keepPreviousData,
+  });
+
+export const bookingQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["bookings", "detail", id],
+    queryFn: async () => (await readJson(client.bookings[":id"].$get({ param: { id } }))).data,
+  });
+
+export const adjustmentsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["bookings", "detail", id, "adjustments"],
+    queryFn: async () =>
+      (await readJson(client.bookings[":id"].adjustments.$get({ param: { id } }))).data,
+  });
+
+// A14's client picker: up to 8 active clients matching the search, newest first.
+export const clientOptionsQuery = (q: string) =>
+  queryOptions({
+    queryKey: ["clients", "options", q],
+    queryFn: async () =>
+      (
+        await readJson(
+          client.clients.$get({ query: { status: "active", limit: "8", q: q || undefined } }),
+        )
+      ).data,
+    placeholderData: keepPreviousData,
+  });
+
+// Everything under "bookings": lists, details, components, passengers and adjustments.
+export const refreshBookings = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: ["bookings"] });

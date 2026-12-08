@@ -1,0 +1,185 @@
+import { afterEach, expect, test } from "bun:test";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { apiError, fakeApi, json, noContent, renderApp, signedInAs, staffUser } from "./app";
+import { adjustmentRecord, bookingRecord, clientRecord, listOf } from "./fixtures";
+
+let api: ReturnType<typeof fakeApi> | undefined;
+afterEach(() => api?.restore());
+
+const session = { "GET /api/v1/auth/session": signedInAs(staffUser) };
+const fill = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+test("the list shows each booking with its reference, dates and total", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/bookings": () => json(listOf([bookingRecord()])),
+  });
+  renderApp("/admin/bookings");
+  const link = await screen.findByRole("link", { name: "Western Caribbean cruise" });
+  expect(link.getAttribute("href")).toBe("/admin/bookings/b1");
+  expect(screen.getByText("BK-1048")).toBeDefined();
+  expect(screen.getByText("Mar 14 – 21, 2027")).toBeDefined();
+  expect(screen.getByText("$6,840.00")).toBeDefined();
+  expect(screen.getByText("Pending")).toBeDefined();
+});
+
+test("an empty list says what to do next; a filtered one offers to clear filters", async () => {
+  api = fakeApi({ ...session, "GET /api/v1/bookings": () => json(listOf([])) });
+  const { router } = renderApp("/admin/bookings");
+  expect(await screen.findByText("No bookings yet")).toBeDefined();
+  await router.navigate({ to: "/admin/bookings", search: { page: 1, status: "draft" } });
+  expect(await screen.findByText("No bookings match")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(await screen.findByText("No bookings yet")).toBeDefined();
+});
+
+test("show archived asks the API for archived bookings only", async () => {
+  api = fakeApi({ ...session, "GET /api/v1/bookings": () => json(listOf([])) });
+  renderApp("/admin/bookings");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Show archived" }));
+  await waitFor(() =>
+    expect(api?.requests.some((r) => r.query.get("archived") === "true")).toBe(true),
+  );
+});
+
+test("a failed list load explains and retries", async () => {
+  let calls = 0;
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/bookings": () => {
+      calls += 1;
+      return calls === 1
+        ? apiError(400, "BAD_REQUEST", "The request could not be read.")
+        : json(listOf([bookingRecord()]));
+    },
+  });
+  renderApp("/admin/bookings");
+  expect(await screen.findByText("Bookings didn't load")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("link", { name: "Western Caribbean cruise" })).toBeDefined();
+});
+
+test("create: pick a client, fill the trip, and the total is sent in cents", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/clients": () => json(listOf([clientRecord()])),
+    "POST /api/v1/bookings": () => json({ data: bookingRecord() }, 201),
+    "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
+    "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+  });
+  const { router } = renderApp("/admin/bookings/new");
+  fireEvent.click(await screen.findByRole("radio", { name: /Marcus Pinder/ }));
+  fill("Trip title", "Western Caribbean cruise");
+  fill("Destination", "Cozumel & Roatán");
+  fireEvent.click(screen.getByRole("radio", { name: "Cruise" }));
+  fill("Start date", "2027-03-14");
+  fill("End date", "2027-03-21");
+  fill("Passengers", "2");
+  fill("Booking total", "6,840");
+  fireEvent.click(screen.getByRole("button", { name: "Create booking" }));
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/admin/bookings/b1"));
+  const post = api.requests.find((r) => r.method === "POST");
+  expect(post?.body).toMatchObject({
+    clientId: "c1",
+    title: "Western Caribbean cruise",
+    type: "cruise",
+    startDate: "2027-03-14",
+    endDate: "2027-03-21",
+    passengerCount: 2,
+    totalMinor: 684000,
+    currency: "USD",
+    status: "pending",
+  });
+});
+
+test("create: a total that is not an amount is caught before sending", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/clients": () => json(listOf([clientRecord()])),
+  });
+  renderApp("/admin/bookings/new");
+  await screen.findByRole("radio", { name: /Marcus Pinder/ });
+  fill("Booking total", "4,98");
+  fill("Passengers", "2");
+  fireEvent.click(screen.getByRole("button", { name: "Save as draft" }));
+  expect(await screen.findByText("Enter an amount like 4,980.00.")).toBeDefined();
+  expect(api.requests.some((r) => r.method === "POST")).toBe(false);
+});
+
+test("create: an end date before the start date is flagged while typing", async () => {
+  api = fakeApi({ ...session, "GET /api/v1/clients": () => json(listOf([])) });
+  renderApp("/admin/bookings/new");
+  await screen.findByText("No active clients match");
+  fill("Start date", "2027-03-14");
+  fill("End date", "2027-03-01");
+  expect(await screen.findByText("End date can't be before the start date.")).toBeDefined();
+});
+
+test("create from a client profile starts with that client chosen", async () => {
+  // The page only accepts a real UUID in ?clientId=.
+  const id = "11111111-1111-4111-8111-111111111111";
+  api = fakeApi({
+    ...session,
+    [`GET /api/v1/clients/${id}`]: () => json({ data: clientRecord({ id }) }),
+    "GET /api/v1/clients": () => json(listOf([])),
+  });
+  renderApp(`/admin/bookings/new?clientId=${id}`);
+  const radio = await screen.findByRole("radio", { name: /Marcus Pinder/ });
+  expect((radio as HTMLInputElement).checked).toBe(true);
+});
+
+test("details show the trip and the history of total changes", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
+    "GET /api/v1/bookings/b1/adjustments": () => json({ data: [adjustmentRecord()] }),
+  });
+  renderApp("/admin/bookings/b1");
+  expect(await screen.findByRole("heading", { name: "Western Caribbean cruise" })).toBeDefined();
+  expect(screen.getByRole("link", { name: "Marcus Pinder" }).getAttribute("href")).toBe(
+    "/admin/clients/c1",
+  );
+  expect(screen.getByText("Client wants a late checkout.")).toBeDefined();
+  const history = screen.getByRole("region", { name: "Total changes" });
+  expect(within(history).getByText("+$140.00")).toBeDefined();
+  expect(within(history).getByText("Cabin upgrade")).toBeDefined();
+});
+
+test("archiving asks first, then shows the booking as archived with Restore", async () => {
+  let archived = false;
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/bookings/b1": () =>
+      json({
+        data: bookingRecord(archived ? { archivedAt: "2026-12-08T16:00:00.000Z", version: 2 } : {}),
+      }),
+    "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "POST /api/v1/bookings/b1/archive": () => {
+      archived = true;
+      return noContent();
+    },
+  });
+  renderApp("/admin/bookings/b1");
+  fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
+  expect(await screen.findByText("Archive BK-1048?")).toBeDefined();
+  expect(api.requests.some((r) => r.path.endsWith("/archive"))).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Archive booking" }));
+  expect(await screen.findByText("This booking is archived.")).toBeDefined();
+  expect(screen.getAllByRole("button", { name: "Restore" }).length).toBeGreaterThan(0);
+});
+
+test("a missing booking shows not-found with a way back", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/bookings/b9": () => apiError(404, "NOT_FOUND", "We could not find that record."),
+    "GET /api/v1/bookings/b9/adjustments": () =>
+      apiError(404, "NOT_FOUND", "We could not find that record."),
+  });
+  renderApp("/admin/bookings/b9");
+  expect(await screen.findByText("Booking not found")).toBeDefined();
+  expect(screen.getByRole("link", { name: "Back to bookings" }).getAttribute("href")).toBe(
+    "/admin/bookings",
+  );
+});

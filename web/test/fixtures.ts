@@ -20,3 +20,41 @@ export const listOf = (rows: object[], total = rows.length) => ({
   data: rows,
   meta: { page: 1, limit: 25, total },
 });
+
+// A booking as GET /api/v1/bookings/:id returns it. List items are the same minus the last three.
+export function bookingRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "b1",
+    reference: "BK-1048",
+    client: { id: "c1", name: "Marcus Pinder" },
+    title: "Western Caribbean cruise",
+    type: "cruise",
+    destination: "Cozumel & Roatán",
+    startDate: "2027-03-14",
+    endDate: "2027-03-21",
+    passengerCount: 2,
+    totalMinor: 684000,
+    currency: "USD",
+    status: "pending",
+    archivedAt: null,
+    version: 1,
+    notes: "Client wants a late checkout.",
+    createdAt: "2026-12-07T14:00:00.000Z",
+    updatedAt: "2026-12-07T14:00:00.000Z",
+    ...overrides,
+  };
+}
+
+export function adjustmentRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "adj1",
+    previousTotalMinor: 684000,
+    newTotalMinor: 698000,
+    deltaMinor: 14000,
+    currency: "USD",
+    reason: "Cabin upgrade",
+    actorName: "Simone Knowles",
+    createdAt: "2026-12-08T15:00:00.000Z",
+    ...overrides,
+  };
+}
