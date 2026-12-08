@@ -18,8 +18,8 @@ import {
   supplierQuery,
 } from "@/features/suppliers/queries";
 import { ArchiveOrRestoreSupplier } from "@/features/suppliers/supplier-actions";
+import { SupplierDialog } from "@/features/suppliers/supplier-dialog";
 import { SupplierNotFound } from "@/features/suppliers/supplier-not-found";
-import { SupplierSheet } from "@/features/suppliers/supplier-sheet";
 import { isGone } from "@/lib/api";
 
 // A23 Supplier details. Commission rules arrive in Stage 3; a payment summary only if A24 is
@@ -71,7 +71,7 @@ function SupplierDetailsPage() {
         actions={
           <>
             <ArchiveOrRestoreSupplier supplier={supplier} />
-            <SupplierSheet supplier={supplier} />
+            <SupplierDialog supplier={supplier} />
           </>
         }
       />

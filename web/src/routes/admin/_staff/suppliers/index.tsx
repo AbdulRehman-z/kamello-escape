@@ -42,7 +42,7 @@ import {
   type SupplierListSearch,
   supplierListQuery,
 } from "@/features/suppliers/queries";
-import { SupplierSheet } from "@/features/suppliers/supplier-sheet";
+import { SupplierDialog } from "@/features/suppliers/supplier-dialog";
 import { isGone } from "@/lib/api";
 
 const statuses = ["active", "archived"] as const;
@@ -81,7 +81,7 @@ function SuppliersPage() {
       <PageHeader
         title="Suppliers"
         description="Airlines, cruise lines, hotels, resorts, tour operators and the host agency."
-        actions={<SupplierSheet />}
+        actions={<SupplierDialog />}
       />
       <Card className="gap-0 py-0">
         <div className="flex flex-wrap items-center gap-2 p-4 md:px-6">
@@ -193,7 +193,7 @@ function SuppliersTableArea({ query, filtered, onClearFilters }: TableAreaProps)
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <SupplierSheet />
+        <SupplierDialog />
       </EmptyContent>
     </Empty>
   );

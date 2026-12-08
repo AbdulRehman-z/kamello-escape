@@ -3,6 +3,16 @@ import { PencilIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { FormAlert } from "@/components/form-alert";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,16 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
@@ -56,23 +56,24 @@ function readSupplierFields(form: FormData) {
   };
 }
 
-// A22 add and A23 edit, in a side panel. Pass `supplier` to edit it.
-export function SupplierSheet({ supplier }: { supplier?: SupplierDto }) {
+// A22 add and A23 edit, in a dialog. Pass `supplier` to edit it.
+export function SupplierDialog({ supplier }: { supplier?: SupplierDto }) {
   const [open, setOpen] = useState(false);
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger render={<Button />}>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button />}>
         {supplier ? <PencilIcon data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
         {supplier ? "Edit" : "Add supplier"}
-      </SheetTrigger>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+      </DialogTrigger>
+      {/* The form scrolls between a fixed header and footer when the screen is short. */}
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-xl">
         {/* Each opening starts from the saved values. */}
         {/* A new version remounts the form with fresh values, so a save never sends stale ones. */}
         {open && (
           <SupplierForm key={supplier?.version} supplier={supplier} onDone={() => setOpen(false)} />
         )}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -113,19 +114,19 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
     <form
       ref={formRef}
       noValidate
-      className="flex flex-1 flex-col"
+      className="flex min-h-0 flex-1 flex-col"
       onSubmit={(event) => {
         event.preventDefault();
         if (!mutation.isPending) mutation.mutate(new FormData(event.currentTarget));
       }}
     >
-      <SheetHeader>
-        <SheetTitle>{supplier ? "Edit supplier" : "Add supplier"}</SheetTitle>
-        <SheetDescription>
+      <DialogHeader className="p-6 pr-14">
+        <DialogTitle>{supplier ? "Edit supplier" : "Add supplier"}</DialogTitle>
+        <DialogDescription>
           Components and commission link to suppliers. Contact details are for staff only.
-        </SheetDescription>
-      </SheetHeader>
-      <div className="flex flex-col gap-5 px-4 pb-4">
+        </DialogDescription>
+      </DialogHeader>
+      <div className="flex flex-col gap-5 overflow-y-auto px-6 pb-6">
         <FormAlert
           error={mutation.error}
           conflict={{ subject: "supplier", onReload: () => refreshSuppliers(queryClient) }}
@@ -171,61 +172,65 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
               </FieldDescription>
             )}
           </Field>
-          <Field data-invalid={Boolean(errors.contactName)}>
-            <FieldLabel htmlFor="supplier-contact">Contact name</FieldLabel>
-            <Input
-              id="supplier-contact"
-              name="contactName"
-              autoComplete="off"
-              maxLength={200}
-              defaultValue={supplier?.contactName ?? ""}
-              aria-invalid={Boolean(errors.contactName)}
-            />
-            <FieldError>{errors.contactName}</FieldError>
-          </Field>
-          <Field data-invalid={Boolean(errors.email)}>
-            <FieldLabel htmlFor="supplier-email">Email</FieldLabel>
-            <Input
-              id="supplier-email"
-              name="email"
-              type="email"
-              autoComplete="off"
-              defaultValue={supplier?.email ?? ""}
-              aria-invalid={Boolean(errors.email)}
-            />
-            <FieldError>{errors.email}</FieldError>
-          </Field>
-          <Field data-invalid={Boolean(errors.phone)}>
-            <FieldLabel htmlFor="supplier-phone">Phone</FieldLabel>
-            <Input
-              id="supplier-phone"
-              name="phone"
-              type="tel"
-              autoComplete="off"
-              maxLength={20}
-              defaultValue={supplier?.phone ?? ""}
-              aria-invalid={Boolean(errors.phone)}
-            />
-            <FieldError>{errors.phone}</FieldError>
-          </Field>
-          <Field data-invalid={Boolean(errors.reference)}>
-            <FieldLabel htmlFor="supplier-reference">Account reference</FieldLabel>
-            <Input
-              id="supplier-reference"
-              name="reference"
-              autoComplete="off"
-              maxLength={100}
-              defaultValue={supplier?.reference ?? ""}
-              aria-invalid={Boolean(errors.reference)}
-            />
-            {errors.reference ? (
-              <FieldError>{errors.reference}</FieldError>
-            ) : (
-              <FieldDescription>
-                Ka'Mello's agency or account ID with this supplier.
-              </FieldDescription>
-            )}
-          </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field data-invalid={Boolean(errors.contactName)}>
+              <FieldLabel htmlFor="supplier-contact">Contact name</FieldLabel>
+              <Input
+                id="supplier-contact"
+                name="contactName"
+                autoComplete="off"
+                maxLength={200}
+                defaultValue={supplier?.contactName ?? ""}
+                aria-invalid={Boolean(errors.contactName)}
+              />
+              <FieldError>{errors.contactName}</FieldError>
+            </Field>
+            <Field data-invalid={Boolean(errors.email)}>
+              <FieldLabel htmlFor="supplier-email">Email</FieldLabel>
+              <Input
+                id="supplier-email"
+                name="email"
+                type="email"
+                autoComplete="off"
+                defaultValue={supplier?.email ?? ""}
+                aria-invalid={Boolean(errors.email)}
+              />
+              <FieldError>{errors.email}</FieldError>
+            </Field>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field data-invalid={Boolean(errors.phone)}>
+              <FieldLabel htmlFor="supplier-phone">Phone</FieldLabel>
+              <Input
+                id="supplier-phone"
+                name="phone"
+                type="tel"
+                autoComplete="off"
+                maxLength={20}
+                defaultValue={supplier?.phone ?? ""}
+                aria-invalid={Boolean(errors.phone)}
+              />
+              <FieldError>{errors.phone}</FieldError>
+            </Field>
+            <Field data-invalid={Boolean(errors.reference)}>
+              <FieldLabel htmlFor="supplier-reference">Account reference</FieldLabel>
+              <Input
+                id="supplier-reference"
+                name="reference"
+                autoComplete="off"
+                maxLength={100}
+                defaultValue={supplier?.reference ?? ""}
+                aria-invalid={Boolean(errors.reference)}
+              />
+              {errors.reference ? (
+                <FieldError>{errors.reference}</FieldError>
+              ) : (
+                <FieldDescription>
+                  Ka'Mello's agency or account ID with this supplier.
+                </FieldDescription>
+              )}
+            </Field>
+          </div>
           <Field data-invalid={Boolean(errors.notes)}>
             <FieldLabel htmlFor="supplier-notes">Notes</FieldLabel>
             <Textarea
@@ -245,13 +250,13 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
           </Field>
         </FieldGroup>
       </div>
-      <SheetFooter className="mt-auto border-t">
+      <DialogFooter className="border-t px-6 py-4">
+        <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
         <Button type="submit" disabled={mutation.isPending}>
           {mutation.isPending && <Spinner data-icon="inline-start" />}
           {mutation.isPending ? "Saving…" : "Save supplier"}
         </Button>
-        <SheetClose render={<Button variant="ghost" />}>Cancel</SheetClose>
-      </SheetFooter>
+      </DialogFooter>
     </form>
   );
 }
