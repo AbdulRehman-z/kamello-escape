@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { type Audience, authPaths } from "@/features/auth/audience";
 import { AuthHeading, AuthLayout } from "@/features/auth/auth-layout";
 import { checkNewPassword, PasswordFields } from "@/features/auth/password-fields";
 import { ApiError, client, expectOk, readJson, validationError } from "@/lib/api";
-import { sessionQuery, signIn } from "@/lib/auth";
+import { homeFor, sessionQuery, signIn } from "@/lib/auth";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
 
 // C02 Invitation activation. The emailed link is /activate#token=...; the token sits after
@@ -35,7 +36,7 @@ function ActivatePage() {
     preview.error instanceof ApiError &&
     (preview.error.code === "INVITATION_INVALID" || preview.error.code === "VALIDATION_FAILED");
   if (!token || refused) {
-    return <InvitationUnusable />;
+    return <InvitationUnusable audience="client" />;
   }
   if (preview.isPending) {
     return (
@@ -55,14 +56,17 @@ function ActivatePage() {
       </AuthLayout>
     );
   }
-  return (
-    <CreateAccount token={token} name={preview.data.data.name} email={preview.data.data.email} />
-  );
+  const { name, email, audience } = preview.data.data;
+  return <CreateAccount token={token} name={name} email={email} audience={audience} />;
 }
 
-function InvitationUnusable() {
+function InvitationUnusable({ audience }: { audience: Audience }) {
+  const askFor =
+    audience === "staff"
+      ? "Ask a privileged admin for a new invitation."
+      : "Ask your agent for a new invitation.";
   return (
-    <AuthLayout audience="client">
+    <AuthLayout audience={audience}>
       <AuthHeading
         title="This invitation can't be used"
         lead="Invitation links expire after 72 hours and work only once. This one has expired, was replaced by a newer link, or was already used."
@@ -70,8 +74,11 @@ function InvitationUnusable() {
       <Alert>
         <InfoIcon />
         <AlertDescription>
-          Ask your agent for a new invitation. If you already set a password,{" "}
-          <Link to="/login" className="font-medium text-foreground underline underline-offset-4">
+          {askFor} If you already set a password,{" "}
+          <Link
+            to={authPaths[audience].signIn}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
             sign in
           </Link>{" "}
           instead.
@@ -81,9 +88,9 @@ function InvitationUnusable() {
   );
 }
 
-type CreateAccountProps = { token: string; name: string; email: string };
+type CreateAccountProps = { token: string; name: string; email: string; audience: Audience };
 
-function CreateAccount({ token, name, email }: CreateAccountProps) {
+function CreateAccount({ token, name, email, audience }: CreateAccountProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
@@ -94,19 +101,19 @@ function CreateAccount({ token, name, email }: CreateAccountProps) {
       const problems = checkNewPassword(password, readText(form, "confirmPassword"));
       if (Object.keys(problems).length > 0) throw validationError(problems);
       await expectOk(client.auth.activate.$post({ json: { token, password } }));
-      // The account exists now. Sign in with the new password so the client lands in the portal.
+      // The account exists now. Sign in with the new password so they land where they work.
       await signIn(email, password).catch(() => undefined);
       return queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
     },
     onSuccess: (user) => {
-      if (user) navigate({ to: "/", replace: true });
-      else navigate({ to: "/login", replace: true });
+      // Staff land in the admin, clients in the portal. If signing in failed, the sign-in page.
+      navigate({ to: user ? homeFor(user) : authPaths[audience].signIn, replace: true });
     },
   });
   useFocusFirstInvalid(formRef, mutation.error);
 
   const errorCode = mutation.error instanceof ApiError ? mutation.error.code : undefined;
-  if (errorCode === "INVITATION_INVALID") return <InvitationUnusable />;
+  if (errorCode === "INVITATION_INVALID") return <InvitationUnusable audience={audience} />;
   const fieldErrors = mutation.error instanceof ApiError ? mutation.error.fieldErrors : {};
   // The API names the field "password"; this form calls it newPassword.
   const passwordErrors = {
@@ -115,7 +122,7 @@ function CreateAccount({ token, name, email }: CreateAccountProps) {
   };
 
   return (
-    <AuthLayout audience="client">
+    <AuthLayout audience={audience}>
       <AuthHeading
         title={`Welcome, ${name}`}
         lead="Choose a password to finish setting up your Ka'Mello Escapes account."

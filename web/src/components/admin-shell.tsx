@@ -4,6 +4,7 @@ import {
   ChevronsUpDownIcon,
   LogOutIcon,
   LuggageIcon,
+  ShieldCheckIcon,
   UsersIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -22,6 +23,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -30,14 +32,9 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { staffRoleLabel } from "@/features/admin-users/labels";
 import { useSignOut } from "@/features/auth/use-sign-out";
 import type { SessionUser } from "@/lib/auth";
-
-const roleLabel: Record<SessionUser["role"], string> = {
-  owner: "Privileged admin",
-  admin: "Admin",
-  client: "Client",
-};
 
 // "Tamika Rolle" becomes "TR".
 const initials = (name: string) =>
@@ -75,7 +72,7 @@ function UserMenu({ user }: { user: SessionUser }) {
         <div className="flex min-w-0 flex-1 flex-col text-left">
           <span className="truncate font-medium text-sidebar-accent-foreground">{user.name}</span>
           <span className="truncate text-xs text-sidebar-muted-foreground">
-            {roleLabel[user.role]}
+            {staffRoleLabel[user.role]}
           </span>
         </div>
         <ChevronsUpDownIcon className="text-sidebar-muted-foreground" />
@@ -135,6 +132,25 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+          {/* Only privileged admins manage access (Handover §1 "Roles"). */}
+          {user.role === "owner" && (
+            <SidebarGroup>
+              <SidebarGroupLabel>Settings</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      isActive={Boolean(matchRoute({ to: "/admin/settings/access" }))}
+                      render={<Link to="/admin/settings/access" />}
+                    >
+                      <ShieldCheckIcon />
+                      Admin access
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
         </SidebarContent>
         <SidebarFooter className="border-t border-sidebar-border">
           <SidebarMenu>

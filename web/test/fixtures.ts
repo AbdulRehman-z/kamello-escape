@@ -127,3 +127,17 @@ export function documentRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+// An admin user as GET /api/v1/admin-users returns it.
+export function adminUserRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "u3",
+    name: "Jade Wilson",
+    email: "jade@example.com",
+    role: "admin",
+    status: "active",
+    invitationExpiresAt: null,
+    version: 1,
+    ...overrides,
+  };
+}
