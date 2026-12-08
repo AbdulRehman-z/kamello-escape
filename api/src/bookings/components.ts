@@ -62,7 +62,7 @@ const componentFields = {
     .number({ error: "Enter the cost." })
     .int("Enter the cost in whole cents.")
     .min(0, "The cost can't be negative.")
-    .max(MAX_MINOR, "Enter a cost below $1,000,000,000.00.")
+    .max(MAX_MINOR, "Enter a cost of $1,000,000,000.00 or less.")
     .nullable()
     .optional(),
 };

@@ -51,7 +51,7 @@ const statusItems = componentStatuses.map((value) => ({
   value,
 }));
 
-// What A18 sends. Problems the browser can see stop here without a request.
+// What A18 sends. Every problem the browser can see is reported at once, without a request.
 function readComponentFields(form: FormData) {
   const supplierId = readText(form, "supplierId");
   const type = componentTypes.find((value) => value === readText(form, "type"));
@@ -62,6 +62,10 @@ function readComponentFields(form: FormData) {
   if (!supplierId) problems.supplierId = ["Choose a supplier."];
   if (!type) problems.type = ["Choose a component type."];
   if (!status) problems.status = ["Choose a status."];
+  if (!readText(form, "details").trim()) {
+    problems.details = ["Describe the service, like the flight route or the room."];
+  }
+  if (!readText(form, "startDate")) problems.startDate = ["Enter the start date."];
   if (costText && costMinor === null) {
     problems.costMinor = ["Enter an amount like 512.00, or leave it blank."];
   }

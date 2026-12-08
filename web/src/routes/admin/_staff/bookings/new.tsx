@@ -40,12 +40,13 @@ function NewBookingPage() {
 
   const mutation = useMutation({
     mutationFn: async (form: FormData) => {
-      const fields = readBookingFields(form);
+      const clientId = readText(form, "clientId");
+      const fields = readBookingFields(form, clientId ? {} : { clientId: ["Choose a client."] });
       const { data } = await readJson(
         client.bookings.$post({
           json: {
             ...fields,
-            clientId: readText(form, "clientId"),
+            clientId,
             currency: "USD",
             status: statusRef.current,
           },

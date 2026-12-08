@@ -110,6 +110,29 @@ test("create: a total that is not an amount is caught before sending", async () 
   expect(api.requests.some((r) => r.method === "POST")).toBe(false);
 });
 
+test("create: an empty form lists every missing field at once, without a request", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/clients": () => json(listOf([clientRecord()])),
+  });
+  renderApp("/admin/bookings/new");
+  await screen.findByRole("radio", { name: /Marcus Pinder/ });
+  fireEvent.click(screen.getByRole("button", { name: "Create booking" }));
+  for (const message of [
+    "Choose a client.",
+    "Enter the trip title.",
+    "Enter the destination.",
+    "Choose a booking type.",
+    "Enter the number of passengers.",
+    "Enter the start date.",
+    "Enter the end date.",
+    "Enter the booking total.",
+  ]) {
+    expect(await screen.findByText(message)).toBeDefined();
+  }
+  expect(api.requests.some((r) => r.method === "POST")).toBe(false);
+});
+
 test("create: an end date before the start date is flagged while typing", async () => {
   api = fakeApi({ ...session, "GET /api/v1/clients": () => json(listOf([])) });
   renderApp("/admin/bookings/new");

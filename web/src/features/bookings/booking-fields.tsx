@@ -19,11 +19,21 @@ const typeOptions = bookingTypes.map((value) => ({ value, label: bookingTypeLabe
 
 // What the create (A14) and edit (A16) forms send. Problems the browser can see (an amount it
 // can't read, a blank passenger count, no type) stop here without a request.
-export function readBookingFields(form: FormData) {
+// Every problem the browser can see is reported at once, so a person fixes the form in one pass.
+// `problems` lets the caller add checks for its own fields, like the create form's client.
+export function readBookingFields(form: FormData, problems: FieldErrors = {}) {
   const totalText = readText(form, "total");
   const totalMinor = parseMoney(totalText);
   const passengerText = readText(form, "passengerCount").trim();
-  const problems: FieldErrors = {};
+  const required = {
+    title: "Enter the trip title.",
+    destination: "Enter the destination.",
+    startDate: "Enter the start date.",
+    endDate: "Enter the end date.",
+  };
+  for (const [name, message] of Object.entries(required)) {
+    if (!readText(form, name).trim()) problems[name] = [message];
+  }
   if (totalMinor === null) {
     problems.totalMinor = [
       totalText.trim() ? "Enter an amount like 4,980.00." : "Enter the booking total.",

@@ -58,7 +58,7 @@ const bookingFields = {
     .number({ error: "Enter the booking total." })
     .int("Enter the total in whole cents.")
     .min(0, "The total can't be negative.")
-    .max(MAX_MINOR, "Enter a total below $1,000,000,000.00."),
+    .max(MAX_MINOR, "Enter a total of $1,000,000,000.00 or less."),
   notes: optionalText(2000, "Keep the notes under 2,000 characters."),
 };
 

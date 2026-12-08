@@ -64,7 +64,7 @@ test("an archived booking's components can be read but not changed", async () =>
   expect(screen.queryByRole("link", { name: /Edit/ })).toBeNull();
 });
 
-test("a new component without supplier or type is caught before sending", async () => {
+test("a new component lists every missing field at once, without a request", async () => {
   api = fakeApi({
     ...session,
     ...booking(),
@@ -72,10 +72,14 @@ test("a new component without supplier or type is caught before sending", async 
   });
   renderApp("/admin/bookings/b1/components/new");
   await screen.findByLabelText("Service details");
-  fill("Service details", "Pre-cruise night");
+  fill("Start date", "");
   fireEvent.click(screen.getByRole("button", { name: "Save component" }));
   expect(await screen.findByText("Choose a supplier.")).toBeDefined();
   expect(screen.getByText("Choose a component type.")).toBeDefined();
+  expect(
+    screen.getByText("Describe the service, like the flight route or the room."),
+  ).toBeDefined();
+  expect(screen.getByText("Enter the start date.")).toBeDefined();
   expect(api.requests.some((r) => r.method === "POST")).toBe(false);
 });
 
