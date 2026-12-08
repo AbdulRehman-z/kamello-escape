@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../src/db/client";
-import { auditEvents, bookingAdjustments, bookings, clients, passengers } from "../src/db/schema";
+import { auditEvents, bookingAdjustments, bookings, clients } from "../src/db/schema";
 import { makeUser } from "./helpers";
 
 // Drizzle query builders are thenables, not Promises, so `.execute()` gives `rejects` a real
@@ -123,17 +123,4 @@ test("booking adjustments cannot be updated or deleted, and the difference must 
       })
       .execute(),
   ).rejects.toMatchObject(rejectedBy(/booking_adjustments_delta_matches/));
-});
-
-test("a booking has at most one lead passenger", async () => {
-  const { booking } = await seedBooking();
-  await db
-    .insert(passengers)
-    .values({ bookingId: booking.id, fullName: "Ann Major", type: "adult", isLead: true });
-  await expect(
-    db
-      .insert(passengers)
-      .values({ bookingId: booking.id, fullName: "Bob Major", type: "adult", isLead: true })
-      .execute(),
-  ).rejects.toMatchObject(rejectedBy(/passengers_one_lead_per_booking/));
 });

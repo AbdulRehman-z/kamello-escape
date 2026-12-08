@@ -188,9 +188,6 @@ function PassengersArea({ booking }: { booking: BookingDto }) {
             <TableRow key={row.id}>
               <TableCell className="max-w-[320px] pl-6">
                 <span className="block truncate font-medium">{row.fullName}</span>
-                {row.isLead && (
-                  <span className="block text-xs text-muted-foreground">Lead traveller</span>
-                )}
               </TableCell>
               <TableCell>{passengerTypeLabel[row.type]}</TableCell>
               <TableCell className="whitespace-nowrap">
@@ -213,19 +210,17 @@ function PassengersArea({ booking }: { booking: BookingDto }) {
 function AddPassengerForm({ bookingId }: { bookingId: string }) {
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
-  const [isLead, setIsLead] = useState(false);
   const mutation = useMutation({
     mutationFn: (form: FormData) =>
       readJson(
         client.bookings[":id"].passengers.$post({
           param: { id: bookingId },
-          json: readPassengerFields(form, isLead),
+          json: readPassengerFields(form),
         }),
       ),
     onSuccess: async () => {
       await refreshBookings(queryClient);
       formRef.current?.reset();
-      setIsLead(false);
       toast.add({ type: "success", title: "Passenger added." });
     },
   });
@@ -243,12 +238,7 @@ function AddPassengerForm({ bookingId }: { bookingId: string }) {
       <h2 className="font-semibold">Add passenger</h2>
       <FormAlert error={mutation.error} />
       <FieldGroup className="grid gap-x-6 gap-y-5 md:grid-cols-2">
-        <PassengerFields
-          idPrefix="add"
-          error={mutation.error}
-          isLead={isLead}
-          onLeadChange={setIsLead}
-        />
+        <PassengerFields idPrefix="add" error={mutation.error} />
       </FieldGroup>
       <div>
         <Button type="submit" disabled={mutation.isPending}>
@@ -285,7 +275,6 @@ const fieldLabels: Record<string, string> = {
   fullName: "Full name",
   dateOfBirth: "Date of birth",
   type: "Type",
-  isLead: "Lead traveller",
 };
 
 function formatField(field: string, value: unknown) {
@@ -321,13 +310,12 @@ type EditPassengerFormProps = {
 function EditPassengerForm({ passenger, merge, onDone }: EditPassengerFormProps) {
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
-  const [isLead, setIsLead] = useState(merge.defaults.isLead);
   const mutation = useMutation({
     mutationFn: (form: FormData) =>
       readJson(
         client.passengers[":id"].$patch({
           param: { id: passenger.id },
-          json: { ...readPassengerFields(form, isLead), version: passenger.version },
+          json: { ...readPassengerFields(form), version: passenger.version },
         }),
       ),
     onSuccess: async () => {
@@ -337,7 +325,7 @@ function EditPassengerForm({ passenger, merge, onDone }: EditPassengerFormProps)
     },
     onError: (error, form) => {
       if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
-        merge.keepMine(readPassengerFields(form, isLead));
+        merge.keepMine(readPassengerFields(form));
       }
     },
   });
@@ -370,13 +358,7 @@ function EditPassengerForm({ passenger, merge, onDone }: EditPassengerFormProps)
           conflict={{ subject: "passenger", onReload: () => refreshBookings(queryClient) }}
         />
         <FieldGroup className="flex flex-col gap-5">
-          <PassengerFields
-            idPrefix="edit"
-            defaults={merge.defaults}
-            error={mutation.error}
-            isLead={isLead}
-            onLeadChange={setIsLead}
-          />
+          <PassengerFields idPrefix="edit" defaults={merge.defaults} error={mutation.error} />
         </FieldGroup>
       </div>
       <SheetFooter className="mt-auto border-t">

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { writeAudit } from "../audit";
@@ -19,7 +19,6 @@ const toPassengerDto = (row: PassengerRow) => ({
   fullName: row.fullName,
   type: row.type,
   dateOfBirth: row.dateOfBirth,
-  isLead: row.isLead,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
   version: row.version,
@@ -42,7 +41,6 @@ const passengerFields = {
     .refine((value) => value <= todayUtc(), "Date of birth can't be in the future.")
     .nullable()
     .optional(),
-  isLead: z.boolean().optional(),
 };
 
 export const createPassengerBody = z.object(passengerFields);
@@ -59,23 +57,13 @@ async function findPassenger(tx: Tx | typeof db, id: string) {
   return row;
 }
 
-// A booking has one lead traveller (a unique index enforces it). Clear the old lead first.
-async function clearLead(tx: Tx, bookingId: string, keepId?: string) {
-  const filters: SQL[] = [eq(passengers.bookingId, bookingId), eq(passengers.isLead, true)];
-  if (keepId) filters.push(ne(passengers.id, keepId));
-  await tx
-    .update(passengers)
-    .set({ isLead: false, version: sql`${passengers.version} + 1` })
-    .where(and(...filters));
-}
-
 export async function listPassengers(bookingId: string) {
   await findBooking(bookingId);
   const rows = await db
     .select()
     .from(passengers)
     .where(eq(passengers.bookingId, bookingId))
-    .orderBy(desc(passengers.isLead), asc(passengers.createdAt), asc(passengers.id));
+    .orderBy(asc(passengers.createdAt), asc(passengers.id));
   return rows.map(toPassengerDto);
 }
 
@@ -87,7 +75,6 @@ export async function addPassenger(
 ) {
   const row = await db.transaction(async (tx) => {
     await requireEditableBooking(tx, bookingId);
-    if (body.isLead) await clearLead(tx, bookingId);
     const [created] = await tx
       .insert(passengers)
       .values({ ...body, bookingId })
@@ -117,7 +104,6 @@ export const passengerRoutes = new Hono<StaffEnv>()
       const current = await findPassenger(tx, id);
       await requireEditableBooking(tx, current.bookingId);
       if (current.version !== version) throw versionConflict();
-      if (changes.isLead) await clearLead(tx, current.bookingId, id);
       const [updated] = await tx
         .update(passengers)
         .set({ ...changes, version: version + 1 })

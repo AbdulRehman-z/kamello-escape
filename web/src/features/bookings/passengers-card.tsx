@@ -54,7 +54,6 @@ export function PassengersCard({ booking }: { booking: BookingDto }) {
                 <span className="truncate font-medium">{row.fullName}</span>
                 <span className="text-xs text-muted-foreground">
                   {passengerTypeLabel[row.type]}
-                  {row.isLead ? " · Lead traveller" : ""}
                 </span>
               </li>
             ))}

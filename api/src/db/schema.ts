@@ -14,7 +14,6 @@ import {
   pgTable,
   text,
   timestamp,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -372,13 +371,9 @@ export const passengers = pgTable(
     fullName: text().notNull(),
     type: passengerType().notNull(),
     dateOfBirth: calendarDate(),
-    isLead: boolean().notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     version: version(),
   },
-  (t) => [
-    index().on(t.bookingId),
-    uniqueIndex("passengers_one_lead_per_booking").on(t.bookingId).where(sql`${t.isLead}`),
-  ],
+  (t) => [index().on(t.bookingId)],
 );

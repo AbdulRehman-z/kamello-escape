@@ -54,13 +54,13 @@ test("passenger routes are for staff only", async () => {
   expect(res.status).toBe(403);
 });
 
-test("staff adds passengers; date of birth is optional and the lead is listed first", async () => {
+test("staff adds passengers; date of birth is optional and the list keeps the order added", async () => {
   const jason = await add({ fullName: "Jason Rolle" });
   expect(jason.status).toBe(201);
-  expect((await jason.json()).data).toMatchObject({ dateOfBirth: null, isLead: false, version: 1 });
-  await addData({ fullName: "Tamika Rolle", dateOfBirth: "1988-04-17", isLead: true });
+  expect((await jason.json()).data).toMatchObject({ dateOfBirth: null, version: 1 });
+  await addData({ fullName: "Tamika Rolle", dateOfBirth: "1988-04-17" });
   const names = (await list()).map((p: { fullName: string }) => p.fullName);
-  expect(names).toEqual(["Tamika Rolle", "Jason Rolle"]);
+  expect(names).toEqual(["Jason Rolle", "Tamika Rolle"]);
 });
 
 test("validation messages are written for people", async () => {
@@ -70,32 +70,6 @@ test("validation messages are written for people", async () => {
   expect(fieldErrors.fullName).toEqual(["Enter the passenger's full name as on their passport."]);
   expect(fieldErrors.type).toEqual(["Choose adult, child or infant."]);
   expect(fieldErrors.dateOfBirth).toEqual(["Date of birth can't be in the future."]);
-});
-
-test("marking a new lead clears the old one", async () => {
-  const tamika = await addData({ fullName: "Tamika Rolle", isLead: true });
-  const jason = await addData({ fullName: "Jason Rolle" });
-
-  const res = await json(
-    "PATCH",
-    `/api/v1/passengers/${jason.id}`,
-    { version: 1, isLead: true },
-    staff,
-  );
-  expect(res.status).toBe(200);
-  const leads = (await list()).filter((p: { isLead: boolean }) => p.isLead);
-  expect(leads.map((p: { id: string }) => p.id)).toEqual([jason.id]);
-  const [old] = await db.select().from(passengers).where(eq(passengers.id, tamika.id));
-  expect(old).toMatchObject({ isLead: false, version: 2 });
-
-  // Saving the current lead again does not trip over its own lead flag.
-  const again = await json(
-    "PATCH",
-    `/api/v1/passengers/${jason.id}`,
-    { version: 2, isLead: true },
-    staff,
-  );
-  expect(again.status).toBe(200);
 });
 
 test("edit with a stale version is a 409", async () => {

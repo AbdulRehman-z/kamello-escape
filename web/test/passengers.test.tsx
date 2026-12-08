@@ -7,12 +7,7 @@ let api: ReturnType<typeof fakeApi> | undefined;
 afterEach(() => api?.restore());
 
 const session = { "GET /api/v1/auth/session": signedInAs(staffUser) };
-const jason = passengerRecord({
-  id: "p2",
-  fullName: "Jason Rolle",
-  dateOfBirth: null,
-  isLead: false,
-});
+const jason = passengerRecord({ id: "p2", fullName: "Jason Rolle", dateOfBirth: null });
 const fakes = (
   overrides: Record<string, unknown> = {},
   passengers = [passengerRecord(), jason],
@@ -22,18 +17,17 @@ const fakes = (
   "GET /api/v1/bookings/b1/passengers": () => json({ data: passengers }),
 });
 
-test("passengers are listed with the lead traveller and the count", async () => {
+test("passengers are listed with their type, date of birth and the count", async () => {
   api = fakeApi(fakes());
   renderApp("/admin/bookings/b1/passengers");
   expect(await screen.findByText("2 of 2 added")).toBeDefined();
   const table = screen.getByRole("table");
-  expect(within(table).getByText("Lead traveller")).toBeDefined();
   expect(within(table).getByText("Apr 17, 1988")).toBeDefined();
   expect(within(table).getByText("Not added")).toBeDefined();
   expect(screen.getByText(/Passport numbers are not kept here/)).toBeDefined();
 });
 
-test("adding a passenger sends only the name, type, date of birth and lead flag", async () => {
+test("adding a passenger sends only the name, type and date of birth", async () => {
   api = fakeApi({
     ...fakes({}, [passengerRecord()]),
     "POST /api/v1/bookings/b1/passengers": () => json({ data: jason }, 201),
@@ -49,7 +43,6 @@ test("adding a passenger sends only the name, type, date of birth and lead flag"
     fullName: "Jason Rolle",
     type: "adult",
     dateOfBirth: null,
-    isLead: false,
   });
 });
 
@@ -67,7 +60,6 @@ test("editing a passenger happens in a side panel and sends the version", async 
   expect(api.requests.find((r) => r.method === "PATCH")?.body).toMatchObject({
     fullName: "Jason Rolle",
     type: "child",
-    isLead: false,
     version: 1,
   });
 });

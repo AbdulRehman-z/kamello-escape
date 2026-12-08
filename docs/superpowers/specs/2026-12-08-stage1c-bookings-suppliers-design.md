@@ -99,9 +99,9 @@ Handover §4: "Archive hides records without deleting financial history."
 
 Handover A19: "Add/edit/remove passenger name, type and necessary travel details; minimize sensitive data."
 
-- **Fields**: full name as on passport (required, up to 200 characters), type (Adult, Child 2–11, Infant under 2), lead traveller flag, date of birth (optional, not in the future). Date of birth is optional because suppliers usually ask for it only for children and infants.
+- **Fields**: full name as on passport (required, up to 200 characters), type (Adult, Child 2–11, Infant under 2), date of birth (optional, not in the future). Date of birth is optional because suppliers usually ask for it only for children and infants.
 - **No passport or ID numbers.** AGENTS.md: "Never store ... raw identity documents." The prototype says the same (`screens.js` line 383: "Passport numbers stay with the supplier and are not kept here").
-- **At most one lead traveller per booking**, enforced by a partial unique index. Marking a passenger lead clears the previous lead in the same transaction.
+- **No lead traveller flag.** It was built first, then removed on 8 Dec 2026 because the Handover PRD does not ask for it (migration `0005_drop_lead_passenger`).
 - **Removing erases the row.** A passenger isn't a money record, and A19 asks to minimize sensitive data. The audit event records only the passenger ID and booking ID, never the name or date of birth.
 
 ### Suppliers
@@ -137,7 +137,7 @@ Indexes: `client_id`, `status`, `start_date`, `created_at` (Handover §6 "Indexe
 
 **booking_components**: `booking_id` → bookings, `supplier_id` → suppliers, `type` (enum), `details`, `reference`, `start_date`, `end_date` (with check `end_date >= start_date` when set), `status` (enum), `cost_minor` (bigint, nullable, check 0–100000000000), `removed_at`, `removed_by` → users. Indexes on `booking_id` and `supplier_id`.
 
-**passengers**: `booking_id` → bookings, `full_name`, `type` (enum: adult, child, infant), `date_of_birth` (date, nullable), `is_lead` (boolean, default false). Index on `booking_id`. Partial unique index on `booking_id` where `is_lead`.
+**passengers**: `booking_id` → bookings, `full_name`, `type` (enum: adult, child, infant), `date_of_birth` (date, nullable). Index on `booking_id`.
 
 Bigint columns use Drizzle's `mode: "number"`. The upper limit of 100,000,000,000 stays far below JavaScript's safe integer limit, so values round-trip exactly.
 
@@ -178,7 +178,7 @@ Booking list items return: `id`, `reference`, `client` (`id`, `name`), `title`, 
 | `POST /bookings/{id}/components` | Add. The supplier must be active, otherwise 422 under `supplierId`. 201 |
 | `PATCH /components/{id}` | Edit with `version`. A changed supplier must be active |
 | `DELETE /components/{id}` | Remove (hide). 204 |
-| `GET /bookings/{id}/passengers` | Passengers, lead first, then by created time |
+| `GET /bookings/{id}/passengers` | Passengers in the order they were added |
 | `POST /bookings/{id}/passengers` | Add. 201 |
 | `PATCH /passengers/{id}` | Edit with `version` |
 | `DELETE /passengers/{id}` | Remove (erase). 204 |
@@ -251,7 +251,6 @@ Required by AGENTS.md "UI and UX":
 - An archived booking refuses edits and component and passenger changes with 409. Restore allows them again.
 - A removed component is gone from the list and later edits get 404, but the row is still in the database.
 - A removed passenger's row is gone, and the `passenger.removed` audit event contains no name or date of birth.
-- Marking a second lead passenger leaves exactly one lead.
 - Search and each filter return the expected rows. A total of 100,000,000,000 round-trips exactly.
 
 ### Web
