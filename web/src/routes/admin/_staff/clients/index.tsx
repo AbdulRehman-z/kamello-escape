@@ -1,5 +1,5 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SearchIcon, UsersIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { z } from "zod";
@@ -222,7 +222,13 @@ function ClientsTable({ rows }: { rows: ClientDto[] | null }) {
           : rows.map((row) => (
               <TableRow key={row.id}>
                 <TableCell className="max-w-[320px] pl-6">
-                  <span className="block truncate font-medium">{row.name}</span>
+                  <Link
+                    to="/admin/clients/$clientId"
+                    params={{ clientId: row.id }}
+                    className="block truncate font-medium underline-offset-4 hover:underline"
+                  >
+                    {row.name}
+                  </Link>
                   <span className="block truncate text-xs text-muted-foreground">{row.email}</span>
                 </TableCell>
                 <TableCell className="tabular-nums">{row.phone}</TableCell>

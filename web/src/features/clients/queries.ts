@@ -28,3 +28,9 @@ export const clientListQuery = (search: ClientListSearch) =>
     // Keep showing the current page while the next one loads.
     placeholderData: keepPreviousData,
   });
+
+export const clientQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["clients", "detail", id],
+    queryFn: async () => (await readJson(client.clients[":id"].$get({ param: { id } }))).data,
+  });

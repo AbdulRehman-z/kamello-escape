@@ -22,6 +22,8 @@ import { Route as AdminResetPasswordRouteImport } from './routes/admin/reset-pas
 import { Route as AdminSessionEndedRouteImport } from './routes/admin/session-ended'
 import { Route as AdminStaffIndexRouteImport } from './routes/admin/_staff/index'
 import { Route as AdminStaffClientsIndexRouteImport } from './routes/admin/_staff/clients/index'
+import { Route as AdminStaffClientsClientIdIndexRouteImport } from './routes/admin/_staff/clients/$clientId/index'
+import { Route as AdminStaffClientsClientIdEditRouteImport } from './routes/admin/_staff/clients/$clientId/edit'
 
 const PortalRoute = PortalRouteImport.update({
   id: '/_portal',
@@ -87,6 +89,18 @@ const AdminStaffClientsIndexRoute = AdminStaffClientsIndexRouteImport.update({
   path: '/clients/',
   getParentRoute: () => AdminStaffRoute,
 } as any)
+const AdminStaffClientsClientIdIndexRoute =
+  AdminStaffClientsClientIdIndexRouteImport.update({
+    id: '/clients/$clientId/',
+    path: '/clients/$clientId/',
+    getParentRoute: () => AdminStaffRoute,
+  } as any)
+const AdminStaffClientsClientIdEditRoute =
+  AdminStaffClientsClientIdEditRouteImport.update({
+    id: '/clients/$clientId/edit',
+    path: '/clients/$clientId/edit',
+    getParentRoute: () => AdminStaffRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PortalIndexRoute
@@ -101,6 +115,8 @@ export interface FileRoutesByFullPath {
   '/admin/session-ended': typeof AdminSessionEndedRoute
   '/admin/': typeof AdminStaffIndexRoute
   '/admin/clients/': typeof AdminStaffClientsIndexRoute
+  '/admin/clients/$clientId/edit': typeof AdminStaffClientsClientIdEditRoute
+  '/admin/clients/$clientId/': typeof AdminStaffClientsClientIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/activate': typeof ActivateRoute
@@ -114,6 +130,8 @@ export interface FileRoutesByTo {
   '/': typeof PortalIndexRoute
   '/admin': typeof AdminStaffIndexRoute
   '/admin/clients': typeof AdminStaffClientsIndexRoute
+  '/admin/clients/$clientId/edit': typeof AdminStaffClientsClientIdEditRoute
+  '/admin/clients/$clientId': typeof AdminStaffClientsClientIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -130,6 +148,8 @@ export interface FileRoutesById {
   '/_portal/': typeof PortalIndexRoute
   '/admin/_staff/': typeof AdminStaffIndexRoute
   '/admin/_staff/clients/': typeof AdminStaffClientsIndexRoute
+  '/admin/_staff/clients/$clientId/edit': typeof AdminStaffClientsClientIdEditRoute
+  '/admin/_staff/clients/$clientId/': typeof AdminStaffClientsClientIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -146,6 +166,8 @@ export interface FileRouteTypes {
     | '/admin/session-ended'
     | '/admin/'
     | '/admin/clients/'
+    | '/admin/clients/$clientId/edit'
+    | '/admin/clients/$clientId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/activate'
@@ -159,6 +181,8 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin/clients'
+    | '/admin/clients/$clientId/edit'
+    | '/admin/clients/$clientId'
   id:
     | '__root__'
     | '/_portal'
@@ -174,6 +198,8 @@ export interface FileRouteTypes {
     | '/_portal/'
     | '/admin/_staff/'
     | '/admin/_staff/clients/'
+    | '/admin/_staff/clients/$clientId/edit'
+    | '/admin/_staff/clients/$clientId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -282,6 +308,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminStaffClientsIndexRouteImport
       parentRoute: typeof AdminStaffRoute
     }
+    '/admin/_staff/clients/$clientId/': {
+      id: '/admin/_staff/clients/$clientId/'
+      path: '/clients/$clientId'
+      fullPath: '/admin/clients/$clientId/'
+      preLoaderRoute: typeof AdminStaffClientsClientIdIndexRouteImport
+      parentRoute: typeof AdminStaffRoute
+    }
+    '/admin/_staff/clients/$clientId/edit': {
+      id: '/admin/_staff/clients/$clientId/edit'
+      path: '/clients/$clientId/edit'
+      fullPath: '/admin/clients/$clientId/edit'
+      preLoaderRoute: typeof AdminStaffClientsClientIdEditRouteImport
+      parentRoute: typeof AdminStaffRoute
+    }
   }
 }
 
@@ -299,11 +339,15 @@ const PortalRouteWithChildren =
 interface AdminStaffRouteChildren {
   AdminStaffIndexRoute: typeof AdminStaffIndexRoute
   AdminStaffClientsIndexRoute: typeof AdminStaffClientsIndexRoute
+  AdminStaffClientsClientIdEditRoute: typeof AdminStaffClientsClientIdEditRoute
+  AdminStaffClientsClientIdIndexRoute: typeof AdminStaffClientsClientIdIndexRoute
 }
 
 const AdminStaffRouteChildren: AdminStaffRouteChildren = {
   AdminStaffIndexRoute: AdminStaffIndexRoute,
   AdminStaffClientsIndexRoute: AdminStaffClientsIndexRoute,
+  AdminStaffClientsClientIdEditRoute: AdminStaffClientsClientIdEditRoute,
+  AdminStaffClientsClientIdIndexRoute: AdminStaffClientsClientIdIndexRoute,
 }
 
 const AdminStaffRouteWithChildren = AdminStaffRoute._addFileChildren(
