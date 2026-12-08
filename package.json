@@ -10,8 +10,10 @@
     "db:down": "podman-compose down",
     "dev:api": "bun run --cwd api dev",
     "lint": "biome check .",
-    "typecheck": "bun run --cwd api typecheck",
-    "test": "bun run --cwd api test"
+    "typecheck": "bun run --cwd api typecheck && bun run --cwd web typecheck",
+    "test": "bun run --cwd api test",
+    "dev:web": "bun run --cwd web dev",
+    "build:web": "bun run --cwd web build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10"
