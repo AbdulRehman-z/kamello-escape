@@ -377,3 +377,57 @@ export const passengers = pgTable(
   },
   (t) => [index().on(t.bookingId)],
 );
+
+// Booking documents (A20). Files live in R2; this row says what each one is and who may see it.
+export const documentCategory = pgEnum("document_category", [
+  "confirmation",
+  "itinerary",
+  "ticket",
+  "voucher",
+  "signed_agreement",
+  "supplier_record",
+  "other",
+]);
+
+// Set from the file's first bytes, never from the browser's claim (bookings/documents.ts).
+export const documentMimeType = pgEnum("document_mime_type", [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
+
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+export const documents = pgTable(
+  "documents",
+  {
+    id: id(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id),
+    fileName: text().notNull(),
+    category: documentCategory().notNull(),
+    mimeType: documentMimeType().notNull(),
+    sizeBytes: integer().notNull(),
+    checksumSha256: text().notNull(),
+    objectKey: text().notNull().unique(),
+    // Staff-only until someone chooses to share it with the client.
+    visibleToClient: boolean().notNull().default(false),
+    uploadedBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    // Archived, never deleted: a signed agreement is part of the payment record.
+    archivedAt: timestamp({ withTimezone: true }),
+    archivedBy: uuid().references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    index().on(t.bookingId),
+    check(
+      "documents_size_range",
+      sql`${t.sizeBytes} BETWEEN 1 AND ${sql.raw(String(DOCUMENT_MAX_BYTES))}`,
+    ),
+  ],
+);

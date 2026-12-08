@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../src/db/client";
-import { auditEvents, bookingAdjustments, bookings, clients } from "../src/db/schema";
+import { auditEvents, bookingAdjustments, bookings, clients, documents } from "../src/db/schema";
 import { makeUser } from "./helpers";
 
 // Drizzle query builders are thenables, not Promises, so `.execute()` gives `rejects` a real
@@ -123,4 +123,28 @@ test("booking adjustments cannot be updated or deleted, and the difference must 
       })
       .execute(),
   ).rejects.toMatchObject(rejectedBy(/booking_adjustments_delta_matches/));
+});
+
+test("a document's size must be between 1 byte and 10 MB", async () => {
+  const { booking, staff } = await seedBooking();
+  const row = (sizeBytes: number) => ({
+    bookingId: booking.id,
+    fileName: "voucher.pdf",
+    category: "voucher" as const,
+    mimeType: "application/pdf" as const,
+    sizeBytes,
+    checksumSha256: "0".repeat(64),
+    objectKey: `bookings/${booking.id}/${crypto.randomUUID()}`,
+    uploadedBy: staff.id,
+  });
+  await expect(db.insert(documents).values(row(0)).execute()).rejects.toMatchObject(
+    rejectedBy(/documents_size_range/),
+  );
+  await expect(
+    db
+      .insert(documents)
+      .values(row(10 * 1024 * 1024 + 1))
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/documents_size_range/));
+  await db.insert(documents).values(row(10 * 1024 * 1024));
 });

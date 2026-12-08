@@ -19,6 +19,7 @@ import { likePattern, listQuery } from "../http/list";
 import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
 import { addComponent, createComponentBody, listComponents } from "./components";
+import { listDocuments, uploadDocument, uploadDocumentBody, uploadLimit } from "./documents";
 import { addPassenger, createPassengerBody, listPassengers } from "./passengers";
 import {
   bookingArchived,
@@ -245,6 +246,18 @@ export const bookingRoutes = new Hono<StaffEnv>()
       c.get("requestId"),
     );
     return c.json({ data }, 201);
+  })
+  .get("/:id/documents", async (c) => {
+    return c.json({ data: await listDocuments(parseId(c.req.param("id"))) });
+  })
+  .post("/:id/documents", uploadLimit, validate("form", uploadDocumentBody), async (c) => {
+    const document = await uploadDocument(
+      parseId(c.req.param("id")),
+      c.req.valid("form"),
+      c.get("user").id,
+      c.get("requestId"),
+    );
+    return c.json({ data: document }, 201);
   })
   .post("/:id/archive", async (c) => {
     const id = parseId(c.req.param("id"));

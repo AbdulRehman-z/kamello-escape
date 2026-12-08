@@ -11,11 +11,26 @@ const envSchema = z
     EMAIL_FROM: z.email(),
     EMAIL_FROM_NAME: z.string().min(1).default("Ka'Mello Escapes"),
     BREVO_API_KEY: z.string().min(1).optional(),
+    // A private Cloudflare R2 bucket and an API token limited to it (Object Read & Write).
+    R2_ENDPOINT: z.url().optional(),
+    R2_BUCKET: z.string().min(1).optional(),
+    R2_ACCESS_KEY_ID: z.string().min(1).optional(),
+    R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   })
   .refine((e) => e.NODE_ENV !== "production" || e.BREVO_API_KEY, {
     message: "BREVO_API_KEY is required in production",
     path: ["BREVO_API_KEY"],
-  });
+  })
+  // Tests replace the storage calls (test/documents.test.ts), so only they may run without R2.
+  .refine(
+    (e) =>
+      e.NODE_ENV === "test" ||
+      Boolean(e.R2_ENDPOINT && e.R2_BUCKET && e.R2_ACCESS_KEY_ID && e.R2_SECRET_ACCESS_KEY),
+    {
+      message: "R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY are required",
+      path: ["R2_BUCKET"],
+    },
+  );
 
 const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
