@@ -4,6 +4,7 @@ import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { auth } from "./auth/auth";
 import { sessionRoutes } from "./auth/session";
+import { bookingRoutes } from "./bookings/routes";
 import { clientRoutes } from "./clients/routes";
 import { env } from "./env";
 import { errorResponse, routeNotFound } from "./http/errors";
@@ -32,7 +33,8 @@ export const app = new Hono<PublicEnv>()
   .get("/api/v1/auth/reset-password/:token", betterAuth)
   .route("/api/v1/clients", clientRoutes)
   .route("/api/v1/invitations", invitationRoutes)
-  .route("/api/v1/suppliers", supplierRoutes);
+  .route("/api/v1/suppliers", supplierRoutes)
+  .route("/api/v1/bookings", bookingRoutes);
 
 app.onError(errorResponse);
 app.notFound(routeNotFound);
