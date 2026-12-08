@@ -10,6 +10,7 @@ import { errorResponse, routeNotFound } from "./http/errors";
 import type { PublicEnv } from "./http/types";
 import { activationRoutes } from "./invitations/activation";
 import { invitationRoutes } from "./invitations/routes";
+import { supplierRoutes } from "./suppliers/routes";
 
 // Hands a request to Better Auth unchanged.
 const betterAuth = (c: Context<PublicEnv>) => auth.handler(c.req.raw);
@@ -30,7 +31,8 @@ export const app = new Hono<PublicEnv>()
   // The emailed reset link lands here; Better Auth checks the token and redirects to the web page.
   .get("/api/v1/auth/reset-password/:token", betterAuth)
   .route("/api/v1/clients", clientRoutes)
-  .route("/api/v1/invitations", invitationRoutes);
+  .route("/api/v1/invitations", invitationRoutes)
+  .route("/api/v1/suppliers", supplierRoutes);
 
 app.onError(errorResponse);
 app.notFound(routeNotFound);
