@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AdjustmentsCard } from "@/features/bookings/adjustments-card";
 import { ArchiveBookingButton, RestoreBookingButton } from "@/features/bookings/booking-actions";
 import { BookingNotFound } from "@/features/bookings/booking-not-found";
+import { ComponentsCard } from "@/features/bookings/components-card";
 import { ArchivedBadge, BookingStatusBadge, bookingTypeLabel } from "@/features/bookings/labels";
 import { type BookingDto, bookingQuery } from "@/features/bookings/queries";
 import { formatDateRange } from "@/lib/format";
@@ -85,6 +86,7 @@ function BookingDetailsPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           <TripCard booking={booking} />
+          <ComponentsCard booking={booking} />
         </div>
         <div className="flex flex-col gap-6">
           <AdjustmentsCard bookingId={booking.id} />

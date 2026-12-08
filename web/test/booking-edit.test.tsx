@@ -15,6 +15,7 @@ test("booking details link to the edit page", async () => {
     ...session,
     "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
   renderApp("/admin/bookings/b1");
   const link = await screen.findByRole("link", { name: "Edit" });
@@ -28,6 +29,7 @@ test("outside draft, a new total asks for a reason and shows the difference", as
     "PATCH /api/v1/bookings/b1": () =>
       json({ data: bookingRecord({ totalMinor: 698000, version: 2 }) }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
   const { router } = renderApp("/admin/bookings/b1/edit");
   await screen.findByRole("heading", { name: "Edit booking" });

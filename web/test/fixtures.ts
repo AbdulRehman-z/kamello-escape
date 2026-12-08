@@ -76,3 +76,22 @@ export function supplierRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+export function componentRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "k1",
+    bookingId: "b1",
+    supplier: { id: "s1", name: "Coral Line Cruises" },
+    type: "cruise",
+    details: "Coral Serenade, 7 nights, balcony cabin 8142",
+    reference: "CL-77812",
+    startDate: "2027-03-14",
+    endDate: "2027-03-21",
+    status: "partially_paid",
+    costMinor: 512400,
+    createdAt: "2026-12-07T14:00:00.000Z",
+    updatedAt: "2026-12-07T14:00:00.000Z",
+    version: 1,
+    ...overrides,
+  };
+}

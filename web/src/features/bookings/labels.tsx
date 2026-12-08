@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { BookingStatus, BookingType } from "./queries";
+import type { BookingStatus, BookingType, ComponentDto } from "./queries";
 
 type BadgeVariant = "success" | "info" | "warning" | "secondary" | "outline";
 
@@ -39,4 +39,45 @@ export function BookingStatusBadge({ value }: { value: BookingStatus }) {
 
 export function ArchivedBadge() {
   return <Badge variant="warning">Archived</Badge>;
+}
+
+type ComponentType = ComponentDto["type"];
+type ComponentStatus = ComponentDto["status"];
+
+export const componentTypes = [
+  "flight",
+  "hotel",
+  "cruise",
+  "transport",
+  "other",
+] as const satisfies readonly ComponentType[];
+
+export const componentTypeLabel: Record<ComponentType, string> = {
+  flight: "Flight",
+  hotel: "Hotel",
+  cruise: "Cruise",
+  transport: "Transport",
+  other: "Other",
+};
+
+export const componentStatuses = [
+  "pending",
+  "partially_paid",
+  "paid",
+  "booked",
+  "confirmed",
+] as const satisfies readonly ComponentStatus[];
+
+const componentStatus: Record<ComponentStatus, { label: string; variant: BadgeVariant }> = {
+  pending: { label: "Pending", variant: "secondary" },
+  partially_paid: { label: "Partially paid", variant: "warning" },
+  paid: { label: "Paid", variant: "info" },
+  booked: { label: "Booked", variant: "info" },
+  confirmed: { label: "Confirmed", variant: "success" },
+};
+
+export const componentStatusLabel = (value: ComponentStatus) => componentStatus[value].label;
+
+export function ComponentStatusBadge({ value }: { value: ComponentStatus }) {
+  return <Badge variant={componentStatus[value].variant}>{componentStatus[value].label}</Badge>;
 }

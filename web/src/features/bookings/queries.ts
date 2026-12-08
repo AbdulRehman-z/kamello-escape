@@ -74,3 +74,14 @@ export const clientOptionsQuery = (q: string) =>
 // Everything under "bookings": lists, details, components, passengers and adjustments.
 export const refreshBookings = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: ["bookings"] });
+
+export type ComponentDto = InferResponseType<
+  (typeof client.bookings)[":id"]["components"]["$get"]
+>["data"][number];
+
+export const componentsQuery = (bookingId: string) =>
+  queryOptions({
+    queryKey: ["bookings", "detail", bookingId, "components"],
+    queryFn: async () =>
+      (await readJson(client.bookings[":id"].components.$get({ param: { id: bookingId } }))).data,
+  });
