@@ -1,18 +1,19 @@
 import { afterEach, expect, test } from "bun:test";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { apiError, fakeApi, json, noContent, renderApp, signedInAs, staffUser } from "./app";
-import { clientRecord, listOf } from "./fixtures";
+import { bookingRecord, clientRecord, listOf } from "./fixtures";
 
 let api: ReturnType<typeof fakeApi> | undefined;
 afterEach(() => api?.restore());
 
 const session = { "GET /api/v1/auth/session": signedInAs(staffUser) };
+const profile = { ...session, "GET /api/v1/bookings": () => json(listOf([])) };
 const fill = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 test("a client's name in the list opens their profile", async () => {
   api = fakeApi({
-    ...session,
+    ...profile,
     "GET /api/v1/clients": () => json(listOf([clientRecord()])),
     "GET /api/v1/clients/c1": () => json({ data: clientRecord() }),
   });
@@ -27,7 +28,7 @@ test("a client's name in the list opens their profile", async () => {
 test("archiving asks first, then shows the client as archived with a Restore action", async () => {
   let archived = false;
   api = fakeApi({
-    ...session,
+    ...profile,
     "GET /api/v1/clients/c1": () =>
       json({ data: clientRecord(archived ? { status: "archived", version: 2 } : {}) }),
     "POST /api/v1/clients/c1/archive": () => {
@@ -73,4 +74,20 @@ test("a missing client shows not-found with a way back", async () => {
   expect(screen.getByRole("link", { name: "Back to clients" }).getAttribute("href")).toBe(
     "/admin/clients",
   );
+});
+
+test("the profile lists the client's bookings and starts a new one for them", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/clients/c1": () => json({ data: clientRecord() }),
+    "GET /api/v1/bookings": () => json(listOf([bookingRecord()])),
+  });
+  renderApp("/admin/clients/c1");
+  const card = await screen.findByRole("region", { name: "Bookings" });
+  expect(await within(card).findByRole("link", { name: "Western Caribbean cruise" })).toBeDefined();
+  expect(within(card).getByRole("link", { name: "New booking" }).getAttribute("href")).toBe(
+    "/admin/bookings/new?clientId=c1",
+  );
+  const request = api.requests.find((r) => r.path === "/api/v1/bookings");
+  expect(request?.query.get("clientId")).toBe("c1");
 });

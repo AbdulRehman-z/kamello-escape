@@ -21,6 +21,7 @@ export type BookingListSearch = {
   from?: string;
   to?: string;
   archived?: boolean;
+  clientId?: string;
 };
 
 export const bookingListQuery = (search: BookingListSearch) =>
@@ -38,6 +39,7 @@ export const bookingListQuery = (search: BookingListSearch) =>
             from: search.from,
             to: search.to,
             archived: search.archived ? "true" : undefined,
+            clientId: search.clientId,
           },
         }),
       ),
