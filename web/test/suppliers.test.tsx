@@ -26,15 +26,15 @@ test("an empty list explains what suppliers are for", async () => {
   expect(screen.getAllByRole("button", { name: "Add supplier" }).length).toBeGreaterThan(0);
 });
 
-test("adding a supplier without a category is caught before sending", async () => {
+test("adding a supplier without a name or category lists both, without a request", async () => {
   api = fakeApi({ ...session, "GET /api/v1/suppliers": () => json(listOf([])) });
   renderApp("/admin/suppliers");
   fireEvent.click(
     (await screen.findAllByRole("button", { name: "Add supplier" }))[0] as HTMLElement,
   );
-  fill("Name", "Azure Bay Resort");
   fireEvent.click(screen.getByRole("button", { name: "Save supplier" }));
   expect(await screen.findByText("Choose a category.")).toBeDefined();
+  expect(screen.getByText("Enter the supplier's name.")).toBeDefined();
   expect(api.requests.some((r) => r.method === "POST")).toBe(false);
 });
 
@@ -65,6 +65,46 @@ test("details show the contact and related bookings, and edits send the version"
     category: "cruise_line",
     version: 1,
   });
+});
+
+test("an edit that lost a race shows the other person's changes before saving again", async () => {
+  // The first read returns version 1; after "Load their changes", version 2 with a new phone.
+  let reads = 0;
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/suppliers/s1": () => {
+      reads += 1;
+      return json({
+        data:
+          reads === 1 ? supplierRecord() : supplierRecord({ phone: "+1 954 555 0222", version: 2 }),
+      });
+    },
+    "GET /api/v1/suppliers/s1/bookings": () => json(listOf([])),
+    "PATCH /api/v1/suppliers/s1": (request) =>
+      (request.body as { version: number }).version === 1
+        ? apiError(409, "VERSION_CONFLICT", "Someone else changed this record.")
+        : json({ data: supplierRecord({ version: 3 }) }),
+  });
+  renderApp("/admin/suppliers/s1");
+  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  fill("Contact name", "Rita V.");
+  fireEvent.click(screen.getByRole("button", { name: "Save supplier" }));
+  expect(
+    await screen.findByText("Someone else changed this supplier while you were editing."),
+  ).toBeDefined();
+
+  fireEvent.click(screen.getByRole("button", { name: "Load their changes" }));
+  await waitFor(() =>
+    expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("+1 954 555 0222"),
+  );
+  expect((screen.getByLabelText("Contact name") as HTMLInputElement).value).toBe("Rita Vasquez");
+  fireEvent.click(screen.getByRole("button", { name: "Save supplier" }));
+  await waitFor(() =>
+    expect(api?.requests.filter((r) => r.method === "PATCH").at(-1)?.body).toMatchObject({
+      phone: "+1 954 555 0222",
+      version: 2,
+    }),
+  );
 });
 
 test("archiving asks first, then offers Restore", async () => {

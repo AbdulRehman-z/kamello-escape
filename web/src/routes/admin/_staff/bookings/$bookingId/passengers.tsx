@@ -53,7 +53,7 @@ import {
   passengersQuery,
   refreshBookings,
 } from "@/features/bookings/queries";
-import { ApiError, client, expectOk, readJson } from "@/lib/api";
+import { client, expectOk, readJson } from "@/lib/api";
 import { useFocusFirstInvalid } from "@/lib/form";
 import { formatCalendarDate } from "@/lib/format";
 
@@ -272,7 +272,14 @@ function EditPassengerSheet({ passenger }: { passenger: PassengerDto }) {
         Edit
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-        {open && <EditPassengerForm passenger={passenger} onDone={() => setOpen(false)} />}
+        {/* A new version remounts the form with fresh values, so a save never sends stale ones. */}
+        {open && (
+          <EditPassengerForm
+            key={passenger.version}
+            passenger={passenger}
+            onDone={() => setOpen(false)}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );
@@ -295,12 +302,6 @@ function EditPassengerForm({ passenger, onDone }: { passenger: PassengerDto; onD
       toast.add({ type: "success", title: "Passenger saved." });
       onDone();
     },
-    onError: async (error) => {
-      // Fetch the latest version, so the next attempt starts from it.
-      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
-        await refreshBookings(queryClient);
-      }
-    },
   });
   useFocusFirstInvalid(formRef, mutation.error);
   return (
@@ -318,7 +319,10 @@ function EditPassengerForm({ passenger, onDone }: { passenger: PassengerDto; onD
         <SheetDescription>Use the name exactly as it appears on the passport.</SheetDescription>
       </SheetHeader>
       <div className="flex flex-col gap-5 px-4 pb-4">
-        <FormAlert error={mutation.error} />
+        <FormAlert
+          error={mutation.error}
+          conflict={{ subject: "passenger", onReload: () => refreshBookings(queryClient) }}
+        />
         <FieldGroup className="flex flex-col gap-5">
           <PassengerFields
             idPrefix="edit"

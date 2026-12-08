@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { fakeApi, json, noContent, renderApp, signedInAs, staffUser } from "./app";
+import { apiError, fakeApi, json, noContent, renderApp, signedInAs, staffUser } from "./app";
 import { bookingRecord, passengerRecord } from "./fixtures";
 
 let api: ReturnType<typeof fakeApi> | undefined;
@@ -70,6 +70,51 @@ test("editing a passenger happens in a side panel and sends the version", async 
     isLead: false,
     version: 1,
   });
+});
+
+test("an edit that lost a race shows the other person's changes before saving again", async () => {
+  // The first read has Jason as an adult; after "Load their changes", a child at version 2.
+  let reads = 0;
+  api = fakeApi({
+    ...fakes(),
+    "GET /api/v1/bookings/b1/passengers": () => {
+      reads += 1;
+      return json({
+        data: [passengerRecord(), reads === 1 ? jason : { ...jason, type: "child", version: 2 }],
+      });
+    },
+    "PATCH /api/v1/passengers/p2": (request) =>
+      (request.body as { version: number }).version === 1
+        ? apiError(409, "VERSION_CONFLICT", "Someone else changed this record.")
+        : json({ data: { ...jason, type: "child", version: 3 } }),
+  });
+  renderApp("/admin/bookings/b1/passengers");
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Jason Rolle" }));
+  const panel = await screen.findByRole("dialog");
+  fireEvent.click(within(panel).getByRole("button", { name: "Save passenger" }));
+  expect(
+    await within(panel).findByText("Someone else changed this passenger while you were editing."),
+  ).toBeDefined();
+
+  fireEvent.click(within(panel).getByRole("button", { name: "Load their changes" }));
+  await waitFor(() =>
+    expect(
+      (
+        within(screen.getByRole("dialog")).getByRole("radio", {
+          name: "Child (2–11)",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true),
+  );
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Save passenger" }),
+  );
+  await waitFor(() =>
+    expect(api?.requests.filter((r) => r.method === "PATCH").at(-1)?.body).toMatchObject({
+      type: "child",
+      version: 2,
+    }),
+  );
 });
 
 test("removing a passenger asks first", async () => {

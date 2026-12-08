@@ -26,7 +26,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { ApiError, client, fieldError, readJson, validationError } from "@/lib/api";
+import { client, type FieldErrors, fieldError, readJson, validationError } from "@/lib/api";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
 import { supplierCategories, supplierCategoryLabel } from "./labels";
 import { refreshSuppliers, type SupplierDto } from "./queries";
@@ -36,11 +36,15 @@ const categoryItems = [
   ...supplierCategories.map((value) => ({ label: supplierCategoryLabel[value], value })),
 ];
 
-// The browser can't send a supplier without a category, so it says so without a request.
+// The browser can't send a supplier without a category, so it checks the required fields itself
+// and reports them together, without a request.
 function readSupplierFields(form: FormData) {
   const categoryText = readText(form, "category");
   const category = supplierCategories.find((value) => value === categoryText);
-  if (!category) throw validationError({ category: ["Choose a category."] });
+  const problems: FieldErrors = {};
+  if (!readText(form, "name").trim()) problems.name = ["Enter the supplier's name."];
+  if (!category) problems.category = ["Choose a category."];
+  if (!category || Object.keys(problems).length > 0) throw validationError(problems);
   return {
     name: readText(form, "name"),
     category,
@@ -63,7 +67,10 @@ export function SupplierSheet({ supplier }: { supplier?: SupplierDto }) {
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
         {/* Each opening starts from the saved values. */}
-        {open && <SupplierForm supplier={supplier} onDone={() => setOpen(false)} />}
+        {/* A new version remounts the form with fresh values, so a save never sends stale ones. */}
+        {open && (
+          <SupplierForm key={supplier?.version} supplier={supplier} onDone={() => setOpen(false)} />
+        )}
       </SheetContent>
     </Sheet>
   );
@@ -89,12 +96,6 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
       await refreshSuppliers(queryClient);
       toast.add({ type: "success", title: supplier ? "Changes saved." : `${saved.name} added.` });
       onDone();
-    },
-    onError: async (error) => {
-      // Fetch the latest version, so the next attempt starts from it.
-      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
-        await refreshSuppliers(queryClient);
-      }
     },
   });
   useFocusFirstInvalid(formRef, mutation.error);
@@ -125,7 +126,10 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
         </SheetDescription>
       </SheetHeader>
       <div className="flex flex-col gap-5 px-4 pb-4">
-        <FormAlert error={mutation.error} />
+        <FormAlert
+          error={mutation.error}
+          conflict={{ subject: "supplier", onReload: () => refreshSuppliers(queryClient) }}
+        />
         <FieldGroup className="flex flex-col gap-5">
           <Field data-invalid={Boolean(errors.name)}>
             <FieldLabel htmlFor="supplier-name">Name</FieldLabel>

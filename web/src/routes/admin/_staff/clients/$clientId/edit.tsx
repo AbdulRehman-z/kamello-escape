@@ -1,13 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CircleAlertIcon } from "lucide-react";
 import { useRef } from "react";
 import { BackLink } from "@/components/back-link";
 import { FormAlert } from "@/components/form-alert";
 import { LoadingPage } from "@/components/loading-page";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState } from "@/components/query-states";
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -25,7 +23,7 @@ import { toast } from "@/components/ui/toast";
 import { ClientFields, readClientFields } from "@/features/clients/client-fields";
 import { ClientNotFound } from "@/features/clients/client-not-found";
 import { type ClientDto, clientQuery } from "@/features/clients/queries";
-import { ApiError, client, readJson } from "@/lib/api";
+import { client, readJson } from "@/lib/api";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
 
 // A11 Edit client
@@ -108,7 +106,6 @@ function EditForm({ record, onReload }: { record: ClientDto; onReload: () => voi
     },
   });
   useFocusFirstInvalid(formRef, mutation.error);
-  const conflict = mutation.error instanceof ApiError && mutation.error.code === "VERSION_CONFLICT";
 
   return (
     <Card className="max-w-3xl">
@@ -122,20 +119,7 @@ function EditForm({ record, onReload }: { record: ClientDto; onReload: () => voi
         }}
       >
         <CardContent className="flex flex-col gap-5">
-          {conflict ? (
-            <Alert variant="destructive">
-              <CircleAlertIcon />
-              <AlertTitle>Someone else changed this client while you were editing.</AlertTitle>
-              <AlertDescription>Load their changes, then make yours again.</AlertDescription>
-              <AlertAction>
-                <Button variant="outline" size="sm" onClick={onReload}>
-                  Load their changes
-                </Button>
-              </AlertAction>
-            </Alert>
-          ) : (
-            <FormAlert error={mutation.error} />
-          )}
+          <FormAlert error={mutation.error} conflict={{ subject: "client", onReload }} />
           <FieldGroup className="grid gap-x-6 gap-y-5 md:grid-cols-2">
             <ClientFields
               defaults={record}

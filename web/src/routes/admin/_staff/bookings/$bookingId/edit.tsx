@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArchiveIcon, CircleAlertIcon } from "lucide-react";
+import { ArchiveIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { BackLink } from "@/components/back-link";
 import { FormAlert } from "@/components/form-alert";
 import { LoadingPage } from "@/components/loading-page";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState } from "@/components/query-states";
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -34,7 +34,7 @@ import { BookingFields, readBookingFields } from "@/features/bookings/booking-fi
 import { BookingNotFound } from "@/features/bookings/booking-not-found";
 import { bookingStatuses, bookingStatusLabel } from "@/features/bookings/labels";
 import { type BookingDto, bookingQuery, refreshBookings } from "@/features/bookings/queries";
-import { ApiError, client, fieldError, readJson } from "@/lib/api";
+import { client, fieldError, readJson } from "@/lib/api";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
 import { formatMoney, formatMoneyChange, parseMoney, toMoneyInput } from "@/lib/money";
 
@@ -128,7 +128,6 @@ function EditForm({ booking, onReload }: { booking: BookingDto; onReload: () => 
     },
   });
   useFocusFirstInvalid(formRef, mutation.error);
-  const conflict = mutation.error instanceof ApiError && mutation.error.code === "VERSION_CONFLICT";
   const reasonError = fieldError(mutation.error, "reason");
 
   return (
@@ -144,20 +143,7 @@ function EditForm({ booking, onReload }: { booking: BookingDto; onReload: () => 
           }}
         >
           <CardContent className="flex flex-col gap-5">
-            {conflict ? (
-              <Alert variant="destructive">
-                <CircleAlertIcon />
-                <AlertTitle>Someone else changed this booking while you were editing.</AlertTitle>
-                <AlertDescription>Load their changes, then make yours again.</AlertDescription>
-                <AlertAction>
-                  <Button variant="outline" size="sm" onClick={onReload}>
-                    Load their changes
-                  </Button>
-                </AlertAction>
-              </Alert>
-            ) : (
-              <FormAlert error={mutation.error} />
-            )}
+            <FormAlert error={mutation.error} conflict={{ subject: "booking", onReload }} />
             <FieldGroup className="grid gap-x-6 gap-y-5 md:grid-cols-2">
               <Field className="md:col-span-2">
                 <FieldLabel>Client</FieldLabel>
