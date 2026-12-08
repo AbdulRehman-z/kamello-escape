@@ -1,12 +1,12 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { SearchIcon, UsersIcon } from "lucide-react";
+import { PlusIcon, SearchIcon, UsersIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { ErrorState } from "@/components/query-states";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Empty,
@@ -80,6 +80,12 @@ function ClientsPage() {
           total === undefined
             ? "Only staff can create client accounts."
             : `${total.toLocaleString("en-US")} ${total === 1 ? "client" : "clients"}${search.q || search.status ? " match" : ""}. Only staff can create client accounts.`
+        }
+        actions={
+          <Link to="/admin/clients/new" className={buttonVariants()}>
+            <PlusIcon data-icon="inline-start" />
+            New client
+          </Link>
         }
       />
       <Card className="gap-0 py-0">
@@ -192,6 +198,12 @@ function ClientsTableArea({ query, filtered, onClearFilters }: TableAreaProps) {
           Add a client, then send them a portal invitation so they can see their bookings and pay.
         </EmptyDescription>
       </EmptyHeader>
+      <EmptyContent>
+        <Link to="/admin/clients/new" className={buttonVariants()}>
+          <PlusIcon data-icon="inline-start" />
+          New client
+        </Link>
+      </EmptyContent>
     </Empty>
   );
 }
