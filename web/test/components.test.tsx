@@ -153,6 +153,7 @@ test("booking details show the components with a link to manage them", async () 
     ...session,
     ...booking(),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [componentRecord()] }),
   });
   renderApp("/admin/bookings/b1");

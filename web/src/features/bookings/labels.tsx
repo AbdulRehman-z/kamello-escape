@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { BookingStatus, BookingType, ComponentDto } from "./queries";
+import type { BookingStatus, BookingType, ComponentDto, PassengerDto } from "./queries";
 
 type BadgeVariant = "success" | "info" | "warning" | "secondary" | "outline";
 
@@ -81,3 +81,17 @@ export const componentStatusLabel = (value: ComponentStatus) => componentStatus[
 export function ComponentStatusBadge({ value }: { value: ComponentStatus }) {
   return <Badge variant={componentStatus[value].variant}>{componentStatus[value].label}</Badge>;
 }
+
+type PassengerType = PassengerDto["type"];
+
+export const passengerTypes = [
+  "adult",
+  "child",
+  "infant",
+] as const satisfies readonly PassengerType[];
+
+export const passengerTypeLabel: Record<PassengerType, string> = {
+  adult: "Adult",
+  child: "Child (2–11)",
+  infant: "Infant (under 2)",
+};

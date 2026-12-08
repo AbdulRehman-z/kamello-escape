@@ -67,6 +67,7 @@ test("create: pick a client, fill the trip, and the total is sent in cents", asy
     "POST /api/v1/bookings": () => json({ data: bookingRecord() }, 201),
     "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
   const { router } = renderApp("/admin/bookings/new");
@@ -136,6 +137,7 @@ test("details show the trip and the history of total changes", async () => {
     ...session,
     "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [adjustmentRecord()] }),
+    "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
   renderApp("/admin/bookings/b1");
@@ -158,6 +160,7 @@ test("archiving asks first, then shows the booking as archived with Restore", as
         data: bookingRecord(archived ? { archivedAt: "2026-12-08T16:00:00.000Z", version: 2 } : {}),
       }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
     "POST /api/v1/bookings/b1/archive": () => {
       archived = true;

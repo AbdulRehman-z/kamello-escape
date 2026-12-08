@@ -15,6 +15,7 @@ import { ArchiveBookingButton, RestoreBookingButton } from "@/features/bookings/
 import { BookingNotFound } from "@/features/bookings/booking-not-found";
 import { ComponentsCard } from "@/features/bookings/components-card";
 import { ArchivedBadge, BookingStatusBadge, bookingTypeLabel } from "@/features/bookings/labels";
+import { PassengersCard } from "@/features/bookings/passengers-card";
 import { type BookingDto, bookingQuery } from "@/features/bookings/queries";
 import { formatDateRange } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
@@ -89,6 +90,7 @@ function BookingDetailsPage() {
           <ComponentsCard booking={booking} />
         </div>
         <div className="flex flex-col gap-6">
+          <PassengersCard booking={booking} />
           <AdjustmentsCard bookingId={booking.id} />
         </div>
       </div>

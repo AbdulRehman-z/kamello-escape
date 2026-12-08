@@ -95,3 +95,18 @@ export function componentRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+export function passengerRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "p1",
+    bookingId: "b1",
+    fullName: "Tamika Rolle",
+    type: "adult",
+    dateOfBirth: "1988-04-17",
+    isLead: true,
+    createdAt: "2026-12-07T14:00:00.000Z",
+    updatedAt: "2026-12-07T14:00:00.000Z",
+    version: 1,
+    ...overrides,
+  };
+}

@@ -85,3 +85,14 @@ export const componentsQuery = (bookingId: string) =>
     queryFn: async () =>
       (await readJson(client.bookings[":id"].components.$get({ param: { id: bookingId } }))).data,
   });
+
+export type PassengerDto = InferResponseType<
+  (typeof client.bookings)[":id"]["passengers"]["$get"]
+>["data"][number];
+
+export const passengersQuery = (bookingId: string) =>
+  queryOptions({
+    queryKey: ["bookings", "detail", bookingId, "passengers"],
+    queryFn: async () =>
+      (await readJson(client.bookings[":id"].passengers.$get({ param: { id: bookingId } }))).data,
+  });
