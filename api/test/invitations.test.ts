@@ -1,13 +1,13 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "../src/db/client";
 import { invitations } from "../src/db/schema";
-import { mailer } from "../src/email/mailer";
+import { emails } from "../src/email/queue";
 import { api, json, makeUser, signIn } from "./helpers";
 
 let staff = "";
 let clientId = "";
-const sendSpy = spyOn(mailer, "send");
+const sendSpy = spyOn(emails, "queue");
 
 beforeEach(async () => {
   sendSpy.mockReset();
@@ -23,6 +23,8 @@ beforeEach(async () => {
   clientId = (await res.json()).data.id;
 });
 afterEach(() => sendSpy.mockReset());
+// Spies outlive the file; restoring it lets later files, like jobs.test.ts, queue real jobs.
+afterAll(() => sendSpy.mockRestore());
 
 const invite = () => json("POST", `/api/v1/clients/${clientId}/invitations`, {}, staff);
 const tokenFrom = (url: string) => new URL(url).hash.replace("#token=", "");

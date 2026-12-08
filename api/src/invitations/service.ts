@@ -4,8 +4,8 @@ import { newToken } from "../auth/tokens";
 import { findClient, parseId } from "../clients/queries";
 import { db } from "../db/client";
 import { invitations, users } from "../db/schema";
-import { mailer } from "../email/mailer";
 import { invitationEmail } from "../email/messages";
+import { emails } from "../email/queue";
 import { env } from "../env";
 import { AppError } from "../http/errors";
 import { invitationStatus } from "./status";
@@ -55,7 +55,7 @@ export async function createInvitation(clientIdRaw: string, actorId: string, req
 
   // Fragment, not query string: browsers never send it to a server, so it stays out of logs.
   const url = `${env.WEB_ORIGIN}/activate#token=${token}`;
-  await mailer.send(invitationEmail(client.email, client.name, url, expiresAt));
+  await emails.queue(invitationEmail(client.email, client.name, url, expiresAt));
   // The URL is returned once so staff can copy it into WhatsApp (A12). It is never stored.
   return { id: invitation.id, url, expiresAt };
 }
