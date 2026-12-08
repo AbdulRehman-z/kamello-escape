@@ -1,7 +1,7 @@
 import { CheckIcon, DotIcon } from "lucide-react";
 import { useState } from "react";
+import { PasswordInput } from "@/components/password-input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import type { FieldErrors } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -43,10 +43,9 @@ export function PasswordFields({ newLabel, confirmLabel, errors }: PasswordField
     <>
       <Field data-invalid={Boolean(newError)}>
         <FieldLabel htmlFor="newPassword">{newLabel}</FieldLabel>
-        <Input
+        <PasswordInput
           id="newPassword"
           name="newPassword"
-          type="password"
           autoComplete="new-password"
           maxLength={128}
           aria-invalid={Boolean(newError)}
@@ -57,10 +56,9 @@ export function PasswordFields({ newLabel, confirmLabel, errors }: PasswordField
       </Field>
       <Field data-invalid={Boolean(confirmError)}>
         <FieldLabel htmlFor="confirmPassword">{confirmLabel}</FieldLabel>
-        <Input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           maxLength={128}
           aria-invalid={Boolean(confirmError)}
