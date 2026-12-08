@@ -5,11 +5,17 @@ import { routeTree } from "./routeTree.gen";
 // Builds the app's router and its query cache. main.tsx uses the browser's address bar;
 // tests pass an in-memory history.
 export function createAppRouter(history?: RouterHistory) {
-  // When any request finds the session gone, send staff to A04 and clients back to sign-in.
+  // When any request finds the session gone, send staff to A04 and clients back to sign-in,
+  // remembering the page so signing in again returns to it.
   const queryClient = createQueryClient(() => {
-    const onAdmin = router.state.location.pathname.startsWith("/admin");
-    if (onAdmin) router.navigate({ to: "/admin/session-ended" });
-    else router.navigate({ to: "/login", search: { notice: "session-ended" } });
+    const { pathname, href } = router.state.location;
+    // Several requests can fail together; only the first one, from the page itself, counts.
+    if (pathname === "/admin/session-ended" || pathname === "/login") return;
+    if (pathname.startsWith("/admin")) {
+      router.navigate({ to: "/admin/session-ended", search: { redirect: href } });
+    } else {
+      router.navigate({ to: "/login", search: { notice: "session-ended", redirect: href } });
+    }
   });
   const router = createRouter({
     routeTree,
