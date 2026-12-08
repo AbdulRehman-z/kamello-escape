@@ -71,6 +71,16 @@ export const signIn = (email: string, password: string) =>
 
 export const signOut = () => postAuth("/sign-out", {});
 
+// redirectTo is the web page the emailed link ends on, such as /admin/reset-password.
+export const requestPasswordReset = (email: string, resetPage: string) =>
+  postAuth("/request-password-reset", {
+    email,
+    redirectTo: `${window.location.origin}${resetPage}`,
+  });
+
+export const resetPassword = (token: string, newPassword: string) =>
+  postAuth("/reset-password", { token, newPassword });
+
 type GuardInput = { context: { queryClient: QueryClient }; location: { href: string } };
 
 // beforeLoad for staff pages.

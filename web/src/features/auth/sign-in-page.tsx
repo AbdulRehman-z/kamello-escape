@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { FormAlert } from "@/components/form-alert";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -10,7 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ApiError, fieldError } from "@/lib/api";
 import { destinationAfterSignIn, sessionQuery, signIn } from "@/lib/auth";
 import { readText, requireValues, useFocusFirstInvalid } from "@/lib/form";
-import type { Audience } from "./audience";
+import { type Audience, authPaths } from "./audience";
 import { AuthHeading, AuthLayout } from "./auth-layout";
 
 const copy = {
@@ -98,7 +98,15 @@ export function SignInPage({ audience, redirectTo, notice }: SignInPageProps) {
             <FieldError>{emailError}</FieldError>
           </Field>
           <Field data-invalid={Boolean(passwordError)}>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <div className="flex items-center justify-between gap-4">
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Link
+                to={authPaths[audience].forgotPassword}
+                className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <Input
               id="password"
               name="password"
