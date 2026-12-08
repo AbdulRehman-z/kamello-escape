@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CircleAlertIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { DatePicker } from "@/components/date-picker";
 import { FormAlert } from "@/components/form-alert";
 import { RadioChoices } from "@/components/radio-choices";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -276,25 +277,23 @@ export function ComponentForm({ booking, component }: ComponentFormProps) {
             </Field>
             <Field data-invalid={Boolean(errors.startDate)}>
               <FieldLabel htmlFor="startDate">Start date</FieldLabel>
-              <Input
+              <DatePicker
                 id="startDate"
                 name="startDate"
-                type="date"
                 value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
+                onChange={setStartDate}
                 aria-invalid={Boolean(errors.startDate)}
               />
               <FieldError>{errors.startDate}</FieldError>
             </Field>
             <Field data-invalid={Boolean(errors.endDate)}>
               <FieldLabel htmlFor="endDate">End date</FieldLabel>
-              <Input
+              <DatePicker
                 id="endDate"
                 name="endDate"
-                type="date"
                 min={startDate || undefined}
                 value={endDate}
-                onChange={(event) => setEndDate(event.target.value)}
+                onChange={setEndDate}
                 aria-invalid={Boolean(errors.endDate)}
               />
               {errors.endDate ? (

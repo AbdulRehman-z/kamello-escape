@@ -72,7 +72,9 @@ test("a new component lists every missing field at once, without a request", asy
   });
   renderApp("/admin/bookings/b1/components/new");
   await screen.findByLabelText("Service details");
-  fill("Start date", "");
+  // The start date begins as the booking's; clearing it must be flagged.
+  fireEvent.click(screen.getByLabelText("Start date"));
+  fireEvent.click(await screen.findByRole("button", { name: "Clear date" }));
   fireEvent.click(screen.getByRole("button", { name: "Save component" }));
   expect(await screen.findByText("Choose a supplier.")).toBeDefined();
   expect(screen.getByText("Choose a component type.")).toBeDefined();

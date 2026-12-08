@@ -2,6 +2,7 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LuggageIcon, PlusIcon } from "lucide-react";
 import { z } from "zod";
+import { DatePicker } from "@/components/date-picker";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
 import { ErrorState } from "@/components/query-states";
@@ -17,7 +18,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -143,22 +143,22 @@ function BookingsPage() {
             <Label htmlFor="from" className="text-muted-foreground">
               Starts from
             </Label>
-            <Input
+            <DatePicker
               id="from"
-              type="date"
               className="w-40"
+              placeholder="Any date"
               value={search.from ?? ""}
-              onChange={(event) => setSearch({ from: event.target.value || undefined })}
+              onChange={(value) => setSearch({ from: value || undefined })}
             />
             <Label htmlFor="to" className="text-muted-foreground">
               to
             </Label>
-            <Input
+            <DatePicker
               id="to"
-              type="date"
               className="w-40"
+              placeholder="Any date"
               value={search.to ?? ""}
-              onChange={(event) => setSearch({ to: event.target.value || undefined })}
+              onChange={(value) => setSearch({ to: value || undefined })}
             />
           </div>
           <div className="flex h-10 items-center gap-2">

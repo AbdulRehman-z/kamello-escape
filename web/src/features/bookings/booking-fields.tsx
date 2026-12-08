@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DatePicker } from "@/components/date-picker";
 import { RadioChoices } from "@/components/radio-choices";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -135,25 +136,23 @@ export function BookingFields({ defaults, error, onTotalChange }: BookingFieldsP
       </Field>
       <Field data-invalid={Boolean(errors.startDate)}>
         <FieldLabel htmlFor="startDate">Start date</FieldLabel>
-        <Input
+        <DatePicker
           id="startDate"
           name="startDate"
-          type="date"
           value={startDate}
-          onChange={(event) => setStartDate(event.target.value)}
+          onChange={setStartDate}
           aria-invalid={Boolean(errors.startDate)}
         />
         <FieldError>{errors.startDate}</FieldError>
       </Field>
       <Field data-invalid={Boolean(errors.endDate)}>
         <FieldLabel htmlFor="endDate">End date</FieldLabel>
-        <Input
+        <DatePicker
           id="endDate"
           name="endDate"
-          type="date"
           min={startDate || undefined}
           value={endDate}
-          onChange={(event) => setEndDate(event.target.value)}
+          onChange={setEndDate}
           aria-invalid={Boolean(errors.endDate)}
         />
         <FieldError>{errors.endDate}</FieldError>

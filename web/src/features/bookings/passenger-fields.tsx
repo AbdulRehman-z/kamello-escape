@@ -1,3 +1,4 @@
+import { DatePicker } from "@/components/date-picker";
 import { RadioChoices } from "@/components/radio-choices";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -60,10 +61,9 @@ export function PassengerFields({
       </Field>
       <Field data-invalid={Boolean(errors.dateOfBirth)}>
         <FieldLabel htmlFor={`${idPrefix}-dateOfBirth`}>Date of birth</FieldLabel>
-        <Input
+        <DatePicker
           id={`${idPrefix}-dateOfBirth`}
           name="dateOfBirth"
-          type="date"
           max={today}
           defaultValue={defaults?.dateOfBirth ?? ""}
           aria-invalid={Boolean(errors.dateOfBirth)}

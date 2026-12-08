@@ -1,6 +1,15 @@
 import { afterEach, expect, test } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { apiError, fakeApi, json, noContent, renderApp, signedInAs, staffUser } from "./app";
+import {
+  apiError,
+  fakeApi,
+  json,
+  noContent,
+  pickDate,
+  renderApp,
+  signedInAs,
+  staffUser,
+} from "./app";
 import { adjustmentRecord, bookingRecord, clientRecord, listOf } from "./fixtures";
 
 let api: ReturnType<typeof fakeApi> | undefined;
@@ -75,8 +84,8 @@ test("create: pick a client, fill the trip, and the total is sent in cents", asy
   fill("Trip title", "Western Caribbean cruise");
   fill("Destination", "Cozumel & Roatán");
   fireEvent.click(screen.getByRole("radio", { name: "Cruise" }));
-  fill("Start date", "2027-03-14");
-  fill("End date", "2027-03-21");
+  await pickDate("Start date", "2027-03-14");
+  await pickDate("End date", "2027-03-21");
   fill("Passengers", "2");
   fill("Booking total", "6,840");
   fireEvent.click(screen.getByRole("button", { name: "Create booking" }));
@@ -133,12 +142,23 @@ test("create: an empty form lists every missing field at once, without a request
   expect(api.requests.some((r) => r.method === "POST")).toBe(false);
 });
 
-test("create: an end date before the start date is flagged while typing", async () => {
+test("create: the end date calendar starts at the start date", async () => {
   api = fakeApi({ ...session, "GET /api/v1/clients": () => json(listOf([])) });
   renderApp("/admin/bookings/new");
   await screen.findByText("No active clients match");
-  fill("Start date", "2027-03-14");
-  fill("End date", "2027-03-01");
+  await pickDate("Start date", "2027-03-14");
+  fireEvent.click(screen.getByLabelText("End date"));
+  const day = (name: RegExp) => screen.getByRole("button", { name });
+  expect(day(/March 13th, 2027/).hasAttribute("disabled")).toBe(true);
+  expect(day(/March 14th, 2027/).hasAttribute("disabled")).toBe(false);
+});
+
+test("create: moving the start date past the end date is flagged at once", async () => {
+  api = fakeApi({ ...session, "GET /api/v1/clients": () => json(listOf([])) });
+  renderApp("/admin/bookings/new");
+  await screen.findByText("No active clients match");
+  await pickDate("End date", "2027-03-01");
+  await pickDate("Start date", "2027-03-14");
   expect(await screen.findByText("End date can't be before the start date.")).toBeDefined();
 });
 
