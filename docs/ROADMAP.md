@@ -37,14 +37,14 @@ Setup (§1):
 Database (§6):
 
 - [ ] Drizzle schema and migrations. All mutable tables have `id`, `created_at`, `updated_at`, `version` (Better Auth's sessions, accounts and verifications have no `version`, approved 7 Dec 2026)
-- [ ] Tables (users, sessions, invitations, clients, audit_events done; the rest arrive in Stage 1c; roles are a column, see open decisions): users, roles, sessions, invitations, clients, bookings, booking_adjustments, suppliers, booking_components, passengers, documents, audit_events
+- [ ] Tables (users, sessions, invitations, clients, audit_events, suppliers, bookings, booking_adjustments, booking_components and passengers done; documents arrives in Plan 1d; roles are a column, see open decisions): users, roles, sessions, invitations, clients, bookings, booking_adjustments, suppliers, booking_components, passengers, documents, audit_events
 - [ ] Money as integer minor units plus ISO currency. Timestamps in UTC (§4)
 - [x] Seed script for the first privileged admin
 
 API conventions (§5):
 
 - [x] Base path `/api/v1`, JSON, UUIDs, ISO 8601 UTC timestamps
-- [ ] List responses `{data, meta:{page,limit,total}}`, pagination (`limit` max 100), `q`, `status`, `from`, `to`, stable sorting (done for clients; `from`/`to` arrive with bookings)
+- [x] List responses `{data, meta:{page,limit,total}}`, pagination (`limit` max 100), `q`, `status`, `from`, `to`, stable sorting (done for clients, suppliers and bookings, including `from`/`to` on bookings)
 - [x] Error shape `{error:{code,message,fieldErrors,requestId}}` and the status codes listed in §5
 - [x] Optimistic version checks on edits
 - [x] Audit events for sensitive actions (append-only table; clients and invitations write them)
@@ -61,10 +61,12 @@ Admin screens:
 
 - [x] A01 Admin login, A02 Forgot password, A03 Reset password, A04 Access/session error
 - [x] A08 All clients, A09 Create client, A10 Client profile, A11 Edit client, A12 Client invitation
-- [ ] A13 All bookings, A14 Create booking, A15 Booking details, A16 Edit booking
-- [ ] A17 Booking components, A18 Add/edit component, A19 Passenger management, A20 Booking documents
-- [ ] A22 All suppliers, A23 Supplier details (basic, needed because components reference a supplier)
+- [x] A13 All bookings, A14 Create booking, A15 Booking details, A16 Edit booking
+- [x] A17 Booking components, A18 Add/edit component, A19 Passenger management
+- [ ] A20 Booking documents (Plan 1d)
+- [x] A22 All suppliers, A23 Supplier details (basic, needed because components reference a supplier)
 - [ ] A50 Admin access settings (admin users and roles)
+- A13 shows Total without a Balance column until payments exist (Stage 4).
 
 Client screens:
 
