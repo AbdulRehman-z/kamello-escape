@@ -28,6 +28,7 @@ import { Route as AdminStaffClientsNewRouteImport } from './routes/admin/_staff/
 import { Route as AdminStaffSuppliersIndexRouteImport } from './routes/admin/_staff/suppliers/index'
 import { Route as AdminStaffSuppliersSupplierIdRouteImport } from './routes/admin/_staff/suppliers/$supplierId'
 import { Route as AdminStaffBookingsBookingIdIndexRouteImport } from './routes/admin/_staff/bookings/$bookingId/index'
+import { Route as AdminStaffBookingsBookingIdDocumentsRouteImport } from './routes/admin/_staff/bookings/$bookingId/documents'
 import { Route as AdminStaffBookingsBookingIdEditRouteImport } from './routes/admin/_staff/bookings/$bookingId/edit'
 import { Route as AdminStaffBookingsBookingIdPassengersRouteImport } from './routes/admin/_staff/bookings/$bookingId/passengers'
 import { Route as AdminStaffClientsClientIdIndexRouteImport } from './routes/admin/_staff/clients/$clientId/index'
@@ -134,6 +135,12 @@ const AdminStaffBookingsBookingIdIndexRoute =
     path: '/bookings/$bookingId/',
     getParentRoute: () => AdminStaffRoute,
   } as any)
+const AdminStaffBookingsBookingIdDocumentsRoute =
+  AdminStaffBookingsBookingIdDocumentsRouteImport.update({
+    id: '/bookings/$bookingId/documents',
+    path: '/bookings/$bookingId/documents',
+    getParentRoute: () => AdminStaffRoute,
+  } as any)
 const AdminStaffBookingsBookingIdEditRoute =
   AdminStaffBookingsBookingIdEditRouteImport.update({
     id: '/bookings/$bookingId/edit',
@@ -201,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/admin/bookings/': typeof AdminStaffBookingsIndexRoute
   '/admin/clients/': typeof AdminStaffClientsIndexRoute
   '/admin/suppliers/': typeof AdminStaffSuppliersIndexRoute
+  '/admin/bookings/$bookingId/documents': typeof AdminStaffBookingsBookingIdDocumentsRoute
   '/admin/bookings/$bookingId/edit': typeof AdminStaffBookingsBookingIdEditRoute
   '/admin/bookings/$bookingId/passengers': typeof AdminStaffBookingsBookingIdPassengersRoute
   '/admin/clients/$clientId/edit': typeof AdminStaffClientsClientIdEditRoute
@@ -228,6 +236,7 @@ export interface FileRoutesByTo {
   '/admin/bookings': typeof AdminStaffBookingsIndexRoute
   '/admin/clients': typeof AdminStaffClientsIndexRoute
   '/admin/suppliers': typeof AdminStaffSuppliersIndexRoute
+  '/admin/bookings/$bookingId/documents': typeof AdminStaffBookingsBookingIdDocumentsRoute
   '/admin/bookings/$bookingId/edit': typeof AdminStaffBookingsBookingIdEditRoute
   '/admin/bookings/$bookingId/passengers': typeof AdminStaffBookingsBookingIdPassengersRoute
   '/admin/clients/$clientId/edit': typeof AdminStaffClientsClientIdEditRoute
@@ -258,6 +267,7 @@ export interface FileRoutesById {
   '/admin/_staff/bookings/': typeof AdminStaffBookingsIndexRoute
   '/admin/_staff/clients/': typeof AdminStaffClientsIndexRoute
   '/admin/_staff/suppliers/': typeof AdminStaffSuppliersIndexRoute
+  '/admin/_staff/bookings/$bookingId/documents': typeof AdminStaffBookingsBookingIdDocumentsRoute
   '/admin/_staff/bookings/$bookingId/edit': typeof AdminStaffBookingsBookingIdEditRoute
   '/admin/_staff/bookings/$bookingId/passengers': typeof AdminStaffBookingsBookingIdPassengersRoute
   '/admin/_staff/clients/$clientId/edit': typeof AdminStaffClientsClientIdEditRoute
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/admin/bookings/'
     | '/admin/clients/'
     | '/admin/suppliers/'
+    | '/admin/bookings/$bookingId/documents'
     | '/admin/bookings/$bookingId/edit'
     | '/admin/bookings/$bookingId/passengers'
     | '/admin/clients/$clientId/edit'
@@ -315,6 +326,7 @@ export interface FileRouteTypes {
     | '/admin/bookings'
     | '/admin/clients'
     | '/admin/suppliers'
+    | '/admin/bookings/$bookingId/documents'
     | '/admin/bookings/$bookingId/edit'
     | '/admin/bookings/$bookingId/passengers'
     | '/admin/clients/$clientId/edit'
@@ -344,6 +356,7 @@ export interface FileRouteTypes {
     | '/admin/_staff/bookings/'
     | '/admin/_staff/clients/'
     | '/admin/_staff/suppliers/'
+    | '/admin/_staff/bookings/$bookingId/documents'
     | '/admin/_staff/bookings/$bookingId/edit'
     | '/admin/_staff/bookings/$bookingId/passengers'
     | '/admin/_staff/clients/$clientId/edit'
@@ -503,6 +516,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminStaffBookingsBookingIdIndexRouteImport
       parentRoute: typeof AdminStaffRoute
     }
+    '/admin/_staff/bookings/$bookingId/documents': {
+      id: '/admin/_staff/bookings/$bookingId/documents'
+      path: '/bookings/$bookingId/documents'
+      fullPath: '/admin/bookings/$bookingId/documents'
+      preLoaderRoute: typeof AdminStaffBookingsBookingIdDocumentsRouteImport
+      parentRoute: typeof AdminStaffRoute
+    }
     '/admin/_staff/bookings/$bookingId/edit': {
       id: '/admin/_staff/bookings/$bookingId/edit'
       path: '/bookings/$bookingId/edit'
@@ -581,6 +601,7 @@ interface AdminStaffRouteChildren {
   AdminStaffBookingsIndexRoute: typeof AdminStaffBookingsIndexRoute
   AdminStaffClientsIndexRoute: typeof AdminStaffClientsIndexRoute
   AdminStaffSuppliersIndexRoute: typeof AdminStaffSuppliersIndexRoute
+  AdminStaffBookingsBookingIdDocumentsRoute: typeof AdminStaffBookingsBookingIdDocumentsRoute
   AdminStaffBookingsBookingIdEditRoute: typeof AdminStaffBookingsBookingIdEditRoute
   AdminStaffBookingsBookingIdPassengersRoute: typeof AdminStaffBookingsBookingIdPassengersRoute
   AdminStaffClientsClientIdEditRoute: typeof AdminStaffClientsClientIdEditRoute
@@ -600,6 +621,8 @@ const AdminStaffRouteChildren: AdminStaffRouteChildren = {
   AdminStaffBookingsIndexRoute: AdminStaffBookingsIndexRoute,
   AdminStaffClientsIndexRoute: AdminStaffClientsIndexRoute,
   AdminStaffSuppliersIndexRoute: AdminStaffSuppliersIndexRoute,
+  AdminStaffBookingsBookingIdDocumentsRoute:
+    AdminStaffBookingsBookingIdDocumentsRoute,
   AdminStaffBookingsBookingIdEditRoute: AdminStaffBookingsBookingIdEditRoute,
   AdminStaffBookingsBookingIdPassengersRoute:
     AdminStaffBookingsBookingIdPassengersRoute,

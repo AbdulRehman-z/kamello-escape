@@ -148,6 +148,7 @@ test("booking details show the passengers with a link to manage them", async () 
   api = fakeApi({
     ...fakes(),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
   renderApp("/admin/bookings/b1");

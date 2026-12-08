@@ -15,6 +15,7 @@ test("booking details link to the edit page", async () => {
     ...session,
     "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
@@ -30,6 +31,7 @@ test("outside draft, a new total asks for a reason and shows the difference", as
     "PATCH /api/v1/bookings/b1": () =>
       json({ data: bookingRecord({ totalMinor: 698000, version: 2 }) }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
@@ -83,6 +85,7 @@ test("after a lost race, loading their version keeps what was typed and lists th
         ? apiError(409, "VERSION_CONFLICT", "Someone else changed this record.")
         : json({ data: bookingRecord({ version: 3 }) }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
   });

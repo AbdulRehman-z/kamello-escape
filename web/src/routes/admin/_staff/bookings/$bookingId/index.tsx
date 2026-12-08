@@ -14,6 +14,7 @@ import { AdjustmentsCard } from "@/features/bookings/adjustments-card";
 import { ArchiveBookingButton, RestoreBookingButton } from "@/features/bookings/booking-actions";
 import { BookingNotFound } from "@/features/bookings/booking-not-found";
 import { ComponentsCard } from "@/features/bookings/components-card";
+import { DocumentsCard } from "@/features/bookings/documents-card";
 import { ArchivedBadge, BookingStatusBadge, bookingTypeLabel } from "@/features/bookings/labels";
 import { PassengersCard } from "@/features/bookings/passengers-card";
 import { type BookingDto, bookingQuery } from "@/features/bookings/queries";
@@ -21,8 +22,8 @@ import { isGone } from "@/lib/api";
 import { formatDateRange } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 
-// A15 Booking details. Documents, the payment plan, commission and cancellation join this page
-// in the stages that build them.
+// A15 Booking details. The payment plan, commission and cancellation join this page in the
+// stages that build them.
 export const Route = createFileRoute("/admin/_staff/bookings/$bookingId/")({
   component: BookingDetailsPage,
 });
@@ -89,6 +90,7 @@ function BookingDetailsPage() {
         <div className="flex flex-col gap-6">
           <TripCard booking={booking} />
           <ComponentsCard booking={booking} />
+          <DocumentsCard booking={booking} />
         </div>
         <div className="flex flex-col gap-6">
           <PassengersCard booking={booking} />

@@ -29,3 +29,9 @@ export function formatDateRange(start: string, end: string | null) {
   if (!end || end === start) return formatCalendarDate(start);
   return calendarFormat.formatRange(toUtcDate(start), toUtcDate(end));
 }
+
+// "128 KB", "2.4 MB". Uploads are at most 10 MB, so larger units never appear.
+export function formatBytes(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
