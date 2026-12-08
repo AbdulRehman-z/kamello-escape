@@ -17,7 +17,7 @@ beforeEach(async () => {
   const res = await json(
     "POST",
     "/api/v1/clients",
-    { name: "Marcus Pinder", email: "m.pinder@example.com" },
+    { name: "Marcus Pinder", email: "m.pinder@example.com", phone: "+1 242 555 0190" },
     staff,
   );
   clientId = (await res.json()).data.id;
@@ -143,4 +143,65 @@ test("clients and anonymous callers cannot invite or revoke", async () => {
     method: "POST",
   });
   expect(anonymous.status).toBe(401);
+});
+
+const clientDto = async () =>
+  (await (await api(`/api/v1/clients/${clientId}`, { headers: { cookie: staff } })).json()).data;
+
+test("portal status follows the client's invitations", async () => {
+  expect(await clientDto()).toMatchObject({
+    portalStatus: "not_invited",
+    invitationExpiresAt: null,
+  });
+
+  const { data } = await (await invite()).json();
+  expect(await clientDto()).toMatchObject({
+    portalStatus: "invited",
+    invitationExpiresAt: data.expiresAt,
+  });
+
+  await db
+    .update(invitations)
+    .set({ expiresAt: new Date(Date.now() - 1000) })
+    .where(eq(invitations.id, data.id));
+  expect(await clientDto()).toMatchObject({
+    portalStatus: "invite_expired",
+    invitationExpiresAt: null,
+  });
+
+  const second = (await (await invite()).json()).data;
+  await api(`/api/v1/invitations/${second.id}/revoke`, {
+    method: "POST",
+    headers: { cookie: staff },
+  });
+  expect((await clientDto()).portalStatus).toBe("not_invited");
+
+  const third = (await (await invite()).json()).data;
+  await activate(tokenFrom(third.url));
+  expect((await clientDto()).portalStatus).toBe("active");
+
+  const list = await (await api("/api/v1/clients", { headers: { cookie: staff } })).json();
+  expect(list.data[0].portalStatus).toBe("active");
+});
+
+test("invitation history lists every invitation, newest first, without tokens", async () => {
+  const first = (await (await invite()).json()).data;
+  const second = (await (await invite()).json()).data;
+  const res = await api(`/api/v1/clients/${clientId}/invitations`, { headers: { cookie: staff } });
+  expect(res.status).toBe(200);
+  const { data } = await res.json();
+  expect(data.map((i: { id: string }) => i.id)).toEqual([second.id, first.id]);
+  expect(data[0]).toMatchObject({ status: "open", createdByName: "Test admin" });
+  expect(data[1].status).toBe("revoked");
+  expect(JSON.stringify(data)).not.toContain(tokenFrom(first.url));
+  expect(Object.keys(data[0])).not.toContain("tokenHash");
+});
+
+test("invitation history needs staff access and an existing client", async () => {
+  const client = await makeUser("client");
+  const cookie = await signIn(client.email, client.password);
+  const path = `/api/v1/clients/${clientId}/invitations`;
+  expect((await api(path, { headers: { cookie } })).status).toBe(403);
+  const unknown = `/api/v1/clients/${crypto.randomUUID()}/invitations`;
+  expect((await api(unknown, { headers: { cookie: staff } })).status).toBe(404);
 });

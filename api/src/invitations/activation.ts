@@ -12,7 +12,12 @@ import type { PublicEnv } from "../http/types";
 import { validate } from "../http/validate";
 
 const tokenBody = z.object({ token: z.string().min(20).max(200) });
-const activateBody = tokenBody.extend({ password: z.string().min(12).max(128) });
+const activateBody = tokenBody.extend({
+  password: z
+    .string()
+    .min(12, "Use at least 12 characters.")
+    .max(128, "Use 128 characters or fewer."),
+});
 
 // One message for unknown, used, revoked and expired, so the endpoint does not reveal which.
 const invalid = () =>

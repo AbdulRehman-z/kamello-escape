@@ -9,8 +9,9 @@ beforeEach(async () => {
   staff = await signIn(admin.email, admin.password);
 });
 
+// Phone is required (Handover PRD A09); tests that are not about it use this one.
 const create = (body: Record<string, unknown>, cookie = staff) =>
-  json("POST", "/api/v1/clients", body, cookie);
+  json("POST", "/api/v1/clients", { phone: "+1 242 555 0100", ...body }, cookie);
 
 test("staff creates a client with a normalized email and an audit event", async () => {
   const res = await create({ name: "Tamika Rolle", email: "  Tamika.Rolle@Example.com " });
@@ -20,7 +21,8 @@ test("staff creates a client with a normalized email and an audit event", async 
     email: "tamika.rolle@example.com",
     status: "active",
     version: 1,
-    portalActive: false,
+    portalStatus: "not_invited",
+    invitationExpiresAt: null,
   });
   const events = await db.select().from(auditEvents);
   expect(events.map((e) => e.action)).toContain("client.created");
@@ -83,17 +85,46 @@ test("edit with a stale version is a 409", async () => {
   expect((await stale.json()).error.code).toBe("VERSION_CONFLICT");
 });
 
-test("an empty phone or address clears it", async () => {
+test("an empty address clears it, but the phone cannot be cleared", async () => {
   const { data } = await (
-    await create({ name: "E", email: "e@example.com", phone: "+1 242 555 0101", address: "Nassau" })
+    await create({ name: "E", email: "e@example.com", address: "Nassau" })
   ).json();
-  const res = await json(
+  const cleared = await json(
     "PATCH",
     `/api/v1/clients/${data.id}`,
-    { version: 1, phone: "", address: "  " },
+    { version: 1, address: "  " },
     staff,
   );
-  expect((await res.json()).data).toMatchObject({ phone: null, address: null });
+  expect((await cleared.json()).data).toMatchObject({ address: null, phone: "+1 242 555 0100" });
+  const noPhone = await json(
+    "PATCH",
+    `/api/v1/clients/${data.id}`,
+    { version: 2, phone: "" },
+    staff,
+  );
+  expect(noPhone.status).toBe(422);
+});
+
+test("phone is required and must include enough digits", async () => {
+  const missing = await json(
+    "POST",
+    "/api/v1/clients",
+    { name: "F", email: "f@example.com" },
+    staff,
+  );
+  expect(missing.status).toBe(422);
+  expect((await missing.json()).error.fieldErrors.phone).toHaveLength(1);
+  const short = await create({ name: "F", email: "f@example.com", phone: "242" });
+  expect((await short.json()).error.fieldErrors.phone).toEqual([
+    "Enter a phone number with country code, like +1 242 555 0142.",
+  ]);
+});
+
+test("validation messages are written for people", async () => {
+  const res = await create({ name: " ", email: "nope" });
+  const { fieldErrors } = (await res.json()).error;
+  expect(fieldErrors.name).toEqual(["Enter the client's full name."]);
+  expect(fieldErrors.email).toEqual(["Enter an email address like name@example.com."]);
 });
 
 test("archive keeps the record, bumps the version and returns 204", async () => {

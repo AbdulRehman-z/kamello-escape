@@ -5,44 +5,71 @@ import { writeAudit } from "../audit";
 import { requireStaff } from "../auth/require-role";
 import { db } from "../db/client";
 import { isUniqueViolation } from "../db/errors";
-import { clients, sessions, users } from "../db/schema";
+import { clients, type invitations, sessions, users } from "../db/schema";
 import { AppError, notFound, versionConflict } from "../http/errors";
 import { likePattern, listQuery, offset, pageMeta } from "../http/list";
 import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
-import { createInvitation } from "../invitations/service";
-import { findClient, parseId } from "./queries";
+import { createInvitation, listInvitations } from "../invitations/service";
+import { portalStatus } from "../invitations/status";
+import { findClient, latestInvitations, parseId } from "./queries";
 
 type ClientRow = typeof clients.$inferSelect;
+type InvitationRow = typeof invitations.$inferSelect;
 
-export const toClientDto = (row: ClientRow) => ({
-  id: row.id,
-  name: row.name,
-  email: row.email,
-  phone: row.phone,
-  address: row.address,
-  status: row.status,
-  portalActive: row.userId !== null,
-  createdAt: row.createdAt,
-  updatedAt: row.updatedAt,
-  version: row.version,
-});
+function toClientDto(row: ClientRow, latestInvitation: InvitationRow | undefined, now: Date) {
+  const status = portalStatus(row.userId !== null, latestInvitation, now);
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    address: row.address,
+    status: row.status,
+    portalStatus: status,
+    // Set only while an invitation is waiting to be used, so the list can say when it runs out.
+    invitationExpiresAt: status === "invited" ? (latestInvitation?.expiresAt ?? null) : null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    version: row.version,
+  };
+}
 
-const email = z.email().transform((e) => e.toLowerCase());
-// An empty string stores null, so an edit form can clear the field.
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .transform((v) => v || null)
-    .optional();
+async function toClientDtos(rows: ClientRow[]) {
+  const latest = await latestInvitations(rows.map((row) => row.id));
+  const now = new Date();
+  return rows.map((row) => toClientDto(row, latest.get(row.id), now));
+}
+
+async function toOneClientDto(row: ClientRow) {
+  const [dto] = await toClientDtos([row]);
+  if (!dto) throw new Error("Client DTO missing");
+  return dto;
+}
 
 const createBody = z.object({
-  name: z.string().trim().min(1).max(200),
-  email: z.string().trim().pipe(email),
-  phone: optionalText(50),
-  address: optionalText(500),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Enter the client's full name.")
+    .max(200, "Keep the name under 200 characters."),
+  email: z
+    .string()
+    .trim()
+    .pipe(z.email("Enter an email address like name@example.com."))
+    .transform((e) => e.toLowerCase()),
+  // WhatsApp sharing (A12) needs a full number with country code.
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a phone number with country code, like +1 242 555 0142."),
+  // An empty string stores null, so the edit form can clear it.
+  address: z
+    .string()
+    .trim()
+    .max(500, "Keep the address under 500 characters.")
+    .transform((v) => v || null)
+    .optional(),
 });
 
 const patchBody = createBody.partial().extend({
@@ -83,7 +110,7 @@ export const clientRoutes = new Hono<StaffEnv>()
       db.select({ total: count() }).from(clients).where(where),
     ]);
     return c.json({
-      data: rows.map(toClientDto),
+      data: await toClientDtos(rows),
       meta: pageMeta(page, limit, totalRow?.total ?? 0),
     });
   })
@@ -103,7 +130,7 @@ export const clientRoutes = new Hono<StaffEnv>()
         });
         return created;
       });
-      return c.json({ data: toClientDto(row) }, 201);
+      return c.json({ data: await toOneClientDto(row) }, 201);
     } catch (err) {
       if (isUniqueViolation(err)) throw emailTaken();
       throw err;
@@ -111,7 +138,7 @@ export const clientRoutes = new Hono<StaffEnv>()
   })
   .get("/:id", async (c) => {
     const row = await findClient(parseId(c.req.param("id")));
-    return c.json({ data: toClientDto(row) });
+    return c.json({ data: await toOneClientDto(row) });
   })
   .patch("/:id", validate("json", patchBody), async (c) => {
     const id = parseId(c.req.param("id"));
@@ -145,7 +172,7 @@ export const clientRoutes = new Hono<StaffEnv>()
         });
         return updated;
       });
-      return c.json({ data: toClientDto(row) });
+      return c.json({ data: await toOneClientDto(row) });
     } catch (err) {
       if (isUniqueViolation(err)) throw emailTaken();
       throw err;
@@ -173,6 +200,9 @@ export const clientRoutes = new Hono<StaffEnv>()
       });
     });
     return c.body(null, 204);
+  })
+  .get("/:id/invitations", async (c) => {
+    return c.json({ data: await listInvitations(c.req.param("id")) });
   })
   .post("/:id/invitations", async (c) => {
     const data = await createInvitation(c.req.param("id"), c.get("user").id, c.get("requestId"));

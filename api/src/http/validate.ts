@@ -1,23 +1,29 @@
+import { zValidator } from "@hono/zod-validator";
 import type { ValidationTargets } from "hono";
-import { validator } from "hono/validator";
 import type { z } from "zod";
 import { AppError, type FieldErrors } from "./errors";
 
-// Hono validator backed by a Zod schema. Route handlers read the result with c.req.valid(target).
+function toFieldErrors(issues: z.core.$ZodIssue[]) {
+  const fieldErrors: FieldErrors = {};
+  for (const issue of issues) {
+    const key = issue.path.join(".") || "_form";
+    fieldErrors[key] ??= [];
+    fieldErrors[key].push(issue.message);
+  }
+  return fieldErrors;
+}
+
+// Validates one part of the request with a Zod schema. Handlers read the result with
+// c.req.valid(target). zValidator also hands the schema's input type to the typed web
+// client, so fields with defaults (page, limit) stay optional there.
 export function validate<Target extends keyof ValidationTargets, Schema extends z.ZodType>(
   target: Target,
   schema: Schema,
 ) {
-  return validator(target, (value): z.output<Schema> => {
-    const result = schema.safeParse(value);
-    if (result.success) return result.data;
-
-    const fieldErrors: FieldErrors = {};
-    for (const issue of result.error.issues) {
-      const key = issue.path.join(".") || "_form";
-      fieldErrors[key] ??= [];
-      fieldErrors[key].push(issue.message);
+  return zValidator(target, schema, (result) => {
+    if (!result.success) {
+      const fieldErrors = toFieldErrors(result.error.issues);
+      throw new AppError(422, "VALIDATION_FAILED", "Some fields need attention.", fieldErrors);
     }
-    throw new AppError(422, "VALIDATION_FAILED", "Some fields need attention.", fieldErrors);
   });
 }
