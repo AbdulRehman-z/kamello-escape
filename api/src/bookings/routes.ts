@@ -18,6 +18,8 @@ import { AppError, versionConflict } from "../http/errors";
 import { likePattern, listQuery } from "../http/list";
 import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
+import { addComponent, createComponentBody, listComponents } from "./components";
+import { addPassenger, createPassengerBody, listPassengers } from "./passengers";
 import {
   bookingArchived,
   datesInOrder,
@@ -217,6 +219,32 @@ export const bookingRoutes = new Hono<StaffEnv>()
         createdAt: adjustment.createdAt,
       })),
     });
+  })
+  .get("/:id/components", async (c) => {
+    return c.json({ data: await listComponents(parseId(c.req.param("id"))) });
+  })
+  .post("/:id/components", validate("json", createComponentBody), async (c) => {
+    const bookingId = parseId(c.req.param("id"));
+    const data = await addComponent(
+      bookingId,
+      c.req.valid("json"),
+      c.get("user").id,
+      c.get("requestId"),
+    );
+    return c.json({ data }, 201);
+  })
+  .get("/:id/passengers", async (c) => {
+    return c.json({ data: await listPassengers(parseId(c.req.param("id"))) });
+  })
+  .post("/:id/passengers", validate("json", createPassengerBody), async (c) => {
+    const bookingId = parseId(c.req.param("id"));
+    const data = await addPassenger(
+      bookingId,
+      c.req.valid("json"),
+      c.get("user").id,
+      c.get("requestId"),
+    );
+    return c.json({ data }, 201);
   })
   .post("/:id/archive", async (c) => {
     const id = parseId(c.req.param("id"));

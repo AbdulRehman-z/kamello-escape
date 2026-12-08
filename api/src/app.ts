@@ -4,6 +4,8 @@ import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { auth } from "./auth/auth";
 import { sessionRoutes } from "./auth/session";
+import { componentRoutes } from "./bookings/components";
+import { passengerRoutes } from "./bookings/passengers";
 import { bookingRoutes } from "./bookings/routes";
 import { clientRoutes } from "./clients/routes";
 import { env } from "./env";
@@ -34,7 +36,9 @@ export const app = new Hono<PublicEnv>()
   .route("/api/v1/clients", clientRoutes)
   .route("/api/v1/invitations", invitationRoutes)
   .route("/api/v1/suppliers", supplierRoutes)
-  .route("/api/v1/bookings", bookingRoutes);
+  .route("/api/v1/bookings", bookingRoutes)
+  .route("/api/v1/components", componentRoutes)
+  .route("/api/v1/passengers", passengerRoutes);
 
 app.onError(errorResponse);
 app.notFound(routeNotFound);

@@ -1,11 +1,18 @@
-import { and, asc, count, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { writeAudit } from "../audit";
 import { requireStaff } from "../auth/require-role";
+import { listBookings } from "../bookings/queries";
 import { parseId } from "../clients/queries";
 import { db } from "../db/client";
-import { supplierCategory, supplierStatus, suppliers } from "../db/schema";
+import {
+  bookingComponents,
+  bookings,
+  supplierCategory,
+  supplierStatus,
+  suppliers,
+} from "../db/schema";
 import { notFound, versionConflict } from "../http/errors";
 import { likePattern, listQuery, offset, pageMeta } from "../http/list";
 import type { StaffEnv } from "../http/types";
@@ -137,6 +144,20 @@ export const supplierRoutes = new Hono<StaffEnv>()
   .get("/:id", async (c) => {
     const row = await findSupplier(parseId(c.req.param("id")));
     return c.json({ data: toSupplierDto(row) });
+  })
+  // A23: non-archived bookings with at least one current component from this supplier.
+  .get("/:id/bookings", validate("query", listQuery), async (c) => {
+    const id = parseId(c.req.param("id"));
+    await findSupplier(id);
+    const { page, limit } = c.req.valid("query");
+    const usesSupplier = inArray(
+      bookings.id,
+      db
+        .select({ id: bookingComponents.bookingId })
+        .from(bookingComponents)
+        .where(and(eq(bookingComponents.supplierId, id), isNull(bookingComponents.removedAt))),
+    );
+    return c.json(await listBookings(and(usesSupplier, isNull(bookings.archivedAt)), page, limit));
   })
   .patch("/:id", validate("json", patchBody), async (c) => {
     const id = parseId(c.req.param("id"));
