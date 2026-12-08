@@ -1,5 +1,11 @@
 import { Link, useMatchRoute } from "@tanstack/react-router";
-import { ChevronsUpDownIcon, LogOutIcon, LuggageIcon, UsersIcon } from "lucide-react";
+import {
+  Building2Icon,
+  ChevronsUpDownIcon,
+  LogOutIcon,
+  LuggageIcon,
+  UsersIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/brand";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -115,6 +121,15 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
                   >
                     <LuggageIcon />
                     Bookings
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    isActive={Boolean(matchRoute({ to: "/admin/suppliers", fuzzy: true }))}
+                    render={<Link to="/admin/suppliers" />}
+                  >
+                    <Building2Icon />
+                    Suppliers
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

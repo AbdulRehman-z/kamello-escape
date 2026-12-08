@@ -1,0 +1,102 @@
+import { afterEach, expect, test } from "bun:test";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { apiError, fakeApi, json, noContent, renderApp, signedInAs, staffUser } from "./app";
+import { bookingRecord, listOf, supplierRecord } from "./fixtures";
+
+let api: ReturnType<typeof fakeApi> | undefined;
+afterEach(() => api?.restore());
+
+const session = { "GET /api/v1/auth/session": signedInAs(staffUser) };
+const fill = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+test("the list shows each supplier with its category and contact", async () => {
+  api = fakeApi({ ...session, "GET /api/v1/suppliers": () => json(listOf([supplierRecord()])) });
+  renderApp("/admin/suppliers");
+  const link = await screen.findByRole("link", { name: "Coral Line Cruises" });
+  expect(link.getAttribute("href")).toBe("/admin/suppliers/s1");
+  expect(screen.getByText("Cruise line")).toBeDefined();
+  expect(screen.getByText("Rita Vasquez")).toBeDefined();
+});
+
+test("an empty list explains what suppliers are for", async () => {
+  api = fakeApi({ ...session, "GET /api/v1/suppliers": () => json(listOf([])) });
+  renderApp("/admin/suppliers");
+  expect(await screen.findByText("No suppliers yet")).toBeDefined();
+  expect(screen.getAllByRole("button", { name: "Add supplier" }).length).toBeGreaterThan(0);
+});
+
+test("adding a supplier without a category is caught before sending", async () => {
+  api = fakeApi({ ...session, "GET /api/v1/suppliers": () => json(listOf([])) });
+  renderApp("/admin/suppliers");
+  fireEvent.click(
+    (await screen.findAllByRole("button", { name: "Add supplier" }))[0] as HTMLElement,
+  );
+  fill("Name", "Azure Bay Resort");
+  fireEvent.click(screen.getByRole("button", { name: "Save supplier" }));
+  expect(await screen.findByText("Choose a category.")).toBeDefined();
+  expect(api.requests.some((r) => r.method === "POST")).toBe(false);
+});
+
+test("details show the contact and related bookings, and edits send the version", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/suppliers/s1": () => json({ data: supplierRecord() }),
+    "GET /api/v1/suppliers/s1/bookings": () => json(listOf([bookingRecord()])),
+    "PATCH /api/v1/suppliers/s1": () => json({ data: supplierRecord({ version: 2 }) }),
+  });
+  renderApp("/admin/suppliers/s1");
+  expect(await screen.findByRole("heading", { name: "Coral Line Cruises" })).toBeDefined();
+  expect(screen.getByText("CL-BS-20417")).toBeDefined();
+  const related = screen.getByRole("region", { name: "Related bookings" });
+  expect(
+    (await within(related).findByRole("link", { name: "Western Caribbean cruise" })).getAttribute(
+      "href",
+    ),
+  ).toBe("/admin/bookings/b1");
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fill("Phone", "+1 954 555 0199");
+  fireEvent.click(screen.getByRole("button", { name: "Save supplier" }));
+  await waitFor(() => expect(api?.requests.some((r) => r.method === "PATCH")).toBe(true));
+  const patch = api.requests.find((r) => r.method === "PATCH");
+  expect(patch?.body).toMatchObject({
+    phone: "+1 954 555 0199",
+    category: "cruise_line",
+    version: 1,
+  });
+});
+
+test("archiving asks first, then offers Restore", async () => {
+  let archived = false;
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/suppliers/s1": () =>
+      json({ data: supplierRecord(archived ? { status: "archived", version: 2 } : {}) }),
+    "GET /api/v1/suppliers/s1/bookings": () => json(listOf([])),
+    "POST /api/v1/suppliers/s1/archive": () => {
+      archived = true;
+      return noContent();
+    },
+  });
+  renderApp("/admin/suppliers/s1");
+  fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
+  expect(await screen.findByText("Archive Coral Line Cruises?")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Archive supplier" }));
+  expect(await screen.findByRole("button", { name: "Restore" })).toBeDefined();
+  expect(screen.getByText("No bookings use this supplier yet")).toBeDefined();
+});
+
+test("a missing supplier shows not-found with a way back", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/suppliers/s9": () => apiError(404, "NOT_FOUND", "We could not find that record."),
+    "GET /api/v1/suppliers/s9/bookings": () =>
+      apiError(404, "NOT_FOUND", "We could not find that record."),
+  });
+  renderApp("/admin/suppliers/s9");
+  expect(await screen.findByText("Supplier not found")).toBeDefined();
+  expect(screen.getByRole("link", { name: "Back to suppliers" }).getAttribute("href")).toBe(
+    "/admin/suppliers",
+  );
+});

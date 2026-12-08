@@ -1,0 +1,253 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PencilIcon, PlusIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import { FormAlert } from "@/components/form-alert";
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
+import { ApiError, client, fieldError, readJson, validationError } from "@/lib/api";
+import { readText, useFocusFirstInvalid } from "@/lib/form";
+import { supplierCategories, supplierCategoryLabel } from "./labels";
+import { refreshSuppliers, type SupplierDto } from "./queries";
+
+const categoryItems = [
+  { label: "Choose a category", value: null },
+  ...supplierCategories.map((value) => ({ label: supplierCategoryLabel[value], value })),
+];
+
+// The browser can't send a supplier without a category, so it says so without a request.
+function readSupplierFields(form: FormData) {
+  const categoryText = readText(form, "category");
+  const category = supplierCategories.find((value) => value === categoryText);
+  if (!category) throw validationError({ category: ["Choose a category."] });
+  return {
+    name: readText(form, "name"),
+    category,
+    contactName: readText(form, "contactName"),
+    email: readText(form, "email"),
+    phone: readText(form, "phone"),
+    reference: readText(form, "reference"),
+    notes: readText(form, "notes"),
+  };
+}
+
+// A22 add and A23 edit, in a side panel. Pass `supplier` to edit it.
+export function SupplierSheet({ supplier }: { supplier?: SupplierDto }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger render={<Button />}>
+        {supplier ? <PencilIcon data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
+        {supplier ? "Edit" : "Add supplier"}
+      </SheetTrigger>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        {/* Each opening starts from the saved values. */}
+        {open && <SupplierForm supplier={supplier} onDone={() => setOpen(false)} />}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const formRef = useRef<HTMLFormElement>(null);
+  const mutation = useMutation({
+    mutationFn: async (form: FormData) => {
+      const fields = readSupplierFields(form);
+      if (!supplier) return (await readJson(client.suppliers.$post({ json: fields }))).data;
+      return (
+        await readJson(
+          client.suppliers[":id"].$patch({
+            param: { id: supplier.id },
+            json: { ...fields, version: supplier.version },
+          }),
+        )
+      ).data;
+    },
+    onSuccess: async (saved) => {
+      await refreshSuppliers(queryClient);
+      toast.add({ type: "success", title: supplier ? "Changes saved." : `${saved.name} added.` });
+      onDone();
+    },
+    onError: async (error) => {
+      // Fetch the latest version, so the next attempt starts from it.
+      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
+        await refreshSuppliers(queryClient);
+      }
+    },
+  });
+  useFocusFirstInvalid(formRef, mutation.error);
+  const errors = {
+    name: fieldError(mutation.error, "name"),
+    category: fieldError(mutation.error, "category"),
+    contactName: fieldError(mutation.error, "contactName"),
+    email: fieldError(mutation.error, "email"),
+    phone: fieldError(mutation.error, "phone"),
+    reference: fieldError(mutation.error, "reference"),
+    notes: fieldError(mutation.error, "notes"),
+  };
+
+  return (
+    <form
+      ref={formRef}
+      noValidate
+      className="flex flex-1 flex-col"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!mutation.isPending) mutation.mutate(new FormData(event.currentTarget));
+      }}
+    >
+      <SheetHeader>
+        <SheetTitle>{supplier ? "Edit supplier" : "Add supplier"}</SheetTitle>
+        <SheetDescription>
+          Components and commission link to suppliers. Contact details are for staff only.
+        </SheetDescription>
+      </SheetHeader>
+      <div className="flex flex-col gap-5 px-4 pb-4">
+        <FormAlert error={mutation.error} />
+        <FieldGroup className="flex flex-col gap-5">
+          <Field data-invalid={Boolean(errors.name)}>
+            <FieldLabel htmlFor="supplier-name">Name</FieldLabel>
+            <Input
+              id="supplier-name"
+              name="name"
+              autoComplete="off"
+              maxLength={200}
+              defaultValue={supplier?.name}
+              aria-invalid={Boolean(errors.name)}
+            />
+            <FieldError>{errors.name}</FieldError>
+          </Field>
+          <Field data-invalid={Boolean(errors.category)}>
+            <FieldLabel htmlFor="supplier-category">Category</FieldLabel>
+            <Select name="category" items={categoryItems} defaultValue={supplier?.category ?? null}>
+              <SelectTrigger
+                id="supplier-category"
+                className="w-full"
+                aria-invalid={Boolean(errors.category)}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {categoryItems.map((item) => (
+                    <SelectItem key={item.label} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            {errors.category ? (
+              <FieldError>{errors.category}</FieldError>
+            ) : (
+              <FieldDescription>
+                Use Host agency for the agency Ka'Mello books through.
+              </FieldDescription>
+            )}
+          </Field>
+          <Field data-invalid={Boolean(errors.contactName)}>
+            <FieldLabel htmlFor="supplier-contact">Contact name</FieldLabel>
+            <Input
+              id="supplier-contact"
+              name="contactName"
+              autoComplete="off"
+              maxLength={200}
+              defaultValue={supplier?.contactName ?? ""}
+              aria-invalid={Boolean(errors.contactName)}
+            />
+            <FieldError>{errors.contactName}</FieldError>
+          </Field>
+          <Field data-invalid={Boolean(errors.email)}>
+            <FieldLabel htmlFor="supplier-email">Email</FieldLabel>
+            <Input
+              id="supplier-email"
+              name="email"
+              type="email"
+              autoComplete="off"
+              defaultValue={supplier?.email ?? ""}
+              aria-invalid={Boolean(errors.email)}
+            />
+            <FieldError>{errors.email}</FieldError>
+          </Field>
+          <Field data-invalid={Boolean(errors.phone)}>
+            <FieldLabel htmlFor="supplier-phone">Phone</FieldLabel>
+            <Input
+              id="supplier-phone"
+              name="phone"
+              type="tel"
+              autoComplete="off"
+              maxLength={20}
+              defaultValue={supplier?.phone ?? ""}
+              aria-invalid={Boolean(errors.phone)}
+            />
+            <FieldError>{errors.phone}</FieldError>
+          </Field>
+          <Field data-invalid={Boolean(errors.reference)}>
+            <FieldLabel htmlFor="supplier-reference">Account reference</FieldLabel>
+            <Input
+              id="supplier-reference"
+              name="reference"
+              autoComplete="off"
+              maxLength={100}
+              defaultValue={supplier?.reference ?? ""}
+              aria-invalid={Boolean(errors.reference)}
+            />
+            {errors.reference ? (
+              <FieldError>{errors.reference}</FieldError>
+            ) : (
+              <FieldDescription>
+                Ka'Mello's agency or account ID with this supplier.
+              </FieldDescription>
+            )}
+          </Field>
+          <Field data-invalid={Boolean(errors.notes)}>
+            <FieldLabel htmlFor="supplier-notes">Notes</FieldLabel>
+            <Textarea
+              id="supplier-notes"
+              name="notes"
+              maxLength={2000}
+              defaultValue={supplier?.notes ?? ""}
+              aria-invalid={Boolean(errors.notes)}
+            />
+            {errors.notes ? (
+              <FieldError>{errors.notes}</FieldError>
+            ) : (
+              <FieldDescription>
+                Other contacts, booking rules, anything staff should know.
+              </FieldDescription>
+            )}
+          </Field>
+        </FieldGroup>
+      </div>
+      <SheetFooter className="mt-auto border-t">
+        <Button type="submit" disabled={mutation.isPending}>
+          {mutation.isPending && <Spinner data-icon="inline-start" />}
+          {mutation.isPending ? "Saving…" : "Save supplier"}
+        </Button>
+        <SheetClose render={<Button variant="ghost" />}>Cancel</SheetClose>
+      </SheetFooter>
+    </form>
+  );
+}

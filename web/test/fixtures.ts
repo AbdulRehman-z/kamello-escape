@@ -58,3 +58,21 @@ export function adjustmentRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+export function supplierRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "s1",
+    name: "Coral Line Cruises",
+    category: "cruise_line",
+    contactName: "Rita Vasquez",
+    email: "groups@coralline.example",
+    phone: "+1 954 555 0188",
+    reference: "CL-BS-20417",
+    notes: null,
+    status: "active",
+    createdAt: "2026-12-07T14:00:00.000Z",
+    updatedAt: "2026-12-07T14:00:00.000Z",
+    version: 1,
+    ...overrides,
+  };
+}
