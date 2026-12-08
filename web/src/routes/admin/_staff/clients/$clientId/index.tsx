@@ -7,7 +7,7 @@ import { LoadingPage } from "@/components/loading-page";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState } from "@/components/query-states";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArchiveOrRestore } from "@/features/clients/client-actions";
 import { ClientNotFound } from "@/features/clients/client-not-found";
@@ -121,6 +121,17 @@ function PortalCard({ record }: { record: ClientDto }) {
           {archived ? "Restore this client before inviting them." : portalText[record.portalStatus]}
         </p>
       </CardContent>
+      {!archived && record.portalStatus !== "active" && (
+        <CardFooter>
+          <Link
+            to="/admin/clients/$clientId/invitation"
+            params={{ clientId: record.id }}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {record.portalStatus === "invited" ? "Manage invitation" : "Send invitation"}
+          </Link>
+        </CardFooter>
+      )}
     </Card>
   );
 }
