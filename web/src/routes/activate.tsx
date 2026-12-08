@@ -29,10 +29,12 @@ function ActivatePage() {
     retry: false,
   });
 
-  if (
-    !token ||
-    (preview.error instanceof ApiError && preview.error.code === "INVITATION_INVALID")
-  ) {
+  // A token cut short (say, by a chat app wrapping the link) fails validation. It is just as
+  // unusable as an expired one, and "Try again" would never fix it.
+  const refused =
+    preview.error instanceof ApiError &&
+    (preview.error.code === "INVITATION_INVALID" || preview.error.code === "VALIDATION_FAILED");
+  if (!token || refused) {
     return <InvitationUnusable />;
   }
   if (preview.isPending) {

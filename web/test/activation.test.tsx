@@ -19,6 +19,20 @@ test("a link without a token, or one the API refuses, explains what to do next",
   expect(screen.getByRole("link", { name: "sign in" }).getAttribute("href")).toBe("/login");
 });
 
+test("a token cut short is treated as unusable, not as a retryable error", async () => {
+  api = fakeApi({
+    "POST /api/v1/auth/activate/preview": () =>
+      apiError(422, "VALIDATION_FAILED", "Some fields need attention.", {
+        token: ["Too short."],
+      }),
+  });
+  renderApp("/activate#token=abc");
+  expect(
+    await screen.findByRole("heading", { name: "This invitation can't be used" }),
+  ).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
 test("a valid invitation creates the account, signs in and opens the portal", async () => {
   let signedIn = false;
   api = fakeApi({
