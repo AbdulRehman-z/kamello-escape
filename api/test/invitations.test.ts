@@ -45,8 +45,8 @@ test("invitation emails a single-use link and activation lets the client sign in
 
   expect((await activate(token)).status).toBe(204);
   const cookie = await signIn("m.pinder@example.com", "a-brand-new-password");
-  const session = await (await api("/api/v1/auth/get-session", { headers: { cookie } })).json();
-  expect(session.user.role).toBe("client");
+  const session = await (await api("/api/v1/auth/session", { headers: { cookie } })).json();
+  expect(session.data.user.role).toBe("client");
 
   const reuse = await activate(token);
   expect(reuse.status).toBe(410);

@@ -77,9 +77,18 @@ export const lockOutRepeatedFailures = createAuthMiddleware(async (ctx) => {
   });
 });
 
-// Records every email sign-in attempt that reaches the password check.
-// Requests refused by the rate limiter or the lockout hook never reach here.
-export const auditSignIn = createAuthMiddleware(async (ctx) => {
+// Better Auth puts the raw session token in the sign-in response body. The browser already
+// holds it in an HttpOnly cookie; page scripts must never be able to read it.
+function withoutSessionToken(body: unknown) {
+  if (typeof body !== "object" || body === null || !("token" in body)) return null;
+  const { token: _token, ...rest } = body;
+  return rest;
+}
+
+// Records every email sign-in attempt that reaches the password check, and strips the
+// session token from a successful response. Requests refused by the rate limiter or the
+// lockout hook never reach here.
+export const afterSignIn = createAuthMiddleware(async (ctx) => {
   if (ctx.path !== "/sign-in/email") return;
 
   const signedIn = ctx.context.newSession;
@@ -91,6 +100,8 @@ export const auditSignIn = createAuthMiddleware(async (ctx) => {
       entityId: signedIn.user.id,
       ipAddress: signedIn.session.ipAddress ?? null,
     });
+    const safeBody = withoutSessionToken(ctx.context.returned);
+    if (safeBody) return ctx.json(safeBody);
     return;
   }
 
