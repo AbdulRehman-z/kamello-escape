@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isGone } from "@/lib/api";
 import { passengerTypeLabel } from "./labels";
 import { type BookingDto, passengersQuery } from "./queries";
 
@@ -38,7 +39,7 @@ export function PassengersCard({ booking }: { booking: BookingDto }) {
       <CardContent>
         {query.isPending ? (
           <Skeleton className="h-16" />
-        ) : query.isError ? (
+        ) : query.isLoadingError || (query.isRefetchError && isGone(query.error)) ? (
           <ErrorState
             error={query.error}
             title="Passengers didn't load"

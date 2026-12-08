@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ErrorState } from "@/components/query-states";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isGone } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { formatMoney, formatMoneyChange } from "@/lib/money";
 import { adjustmentsQuery } from "./queries";
@@ -20,7 +21,7 @@ export function AdjustmentsCard({ bookingId }: { bookingId: string }) {
       <CardContent>
         {query.isPending ? (
           <Skeleton className="h-16" />
-        ) : query.isError ? (
+        ) : query.isLoadingError || (query.isRefetchError && isGone(query.error)) ? (
           <ErrorState
             error={query.error}
             title="The history didn't load"

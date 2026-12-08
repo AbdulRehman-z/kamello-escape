@@ -53,7 +53,7 @@ import {
   passengersQuery,
   refreshBookings,
 } from "@/features/bookings/queries";
-import { client, expectOk, readJson } from "@/lib/api";
+import { client, expectOk, isGone, readJson } from "@/lib/api";
 import { useFocusFirstInvalid } from "@/lib/form";
 import { formatCalendarDate } from "@/lib/format";
 
@@ -78,7 +78,7 @@ function PassengersPage() {
       </LoadingPage>
     );
   }
-  if (booking.isError) {
+  if (booking.isLoadingError || (booking.isRefetchError && isGone(booking.error))) {
     return (
       <>
         {back}
@@ -121,7 +121,7 @@ function PassengersPage() {
 function PassengersArea({ booking }: { booking: BookingDto }) {
   const query = useQuery(passengersQuery(booking.id));
   if (query.isPending) return <Skeleton className="m-6 h-32" />;
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <ErrorState
         error={query.error}

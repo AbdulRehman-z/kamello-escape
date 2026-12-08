@@ -34,7 +34,7 @@ import { BookingFields, readBookingFields } from "@/features/bookings/booking-fi
 import { BookingNotFound } from "@/features/bookings/booking-not-found";
 import { bookingStatuses, bookingStatusLabel } from "@/features/bookings/labels";
 import { type BookingDto, bookingQuery, refreshBookings } from "@/features/bookings/queries";
-import { client, fieldError, readJson } from "@/lib/api";
+import { client, fieldError, isGone, readJson } from "@/lib/api";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
 import { formatMoney, formatMoneyChange, parseMoney, toMoneyInput } from "@/lib/money";
 
@@ -59,7 +59,7 @@ function EditBookingPage() {
       </LoadingPage>
     );
   }
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <>
         {back}

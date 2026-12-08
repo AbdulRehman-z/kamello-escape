@@ -41,6 +41,7 @@ import {
   clientListQuery,
 } from "@/features/clients/queries";
 import { ClientStatusBadge, PortalBadge } from "@/features/clients/status-badges";
+import { isGone } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
 const statuses = ["active", "inactive", "archived"] as const;
@@ -140,7 +141,7 @@ type TableAreaProps = {
 
 function ClientsTableArea({ query, filtered, onClearFilters }: TableAreaProps) {
   if (query.isPending) return <ClientsTable rows={null} />;
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <ErrorState error={query.error} title="Clients didn't load" onRetry={() => query.refetch()} />
     );

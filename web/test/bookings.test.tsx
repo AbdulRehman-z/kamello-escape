@@ -199,6 +199,52 @@ test("archiving asks first, then shows the booking as archived with Restore", as
   expect(screen.getAllByRole("button", { name: "Restore" }).length).toBeGreaterThan(0);
 });
 
+test("a refresh that fails keeps the booking on screen and says so", async () => {
+  let failing = false;
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/bookings/b1": () =>
+      failing
+        ? apiError(429, "RATE_LIMITED", "Too many requests. Wait a minute, then try again.")
+        : json({ data: bookingRecord() }),
+    "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
+  });
+  const { router } = renderApp("/admin/bookings/b1");
+  await screen.findByRole("heading", { name: "Western Caribbean cruise" });
+  failing = true;
+  await router.options.context.queryClient.refetchQueries({
+    queryKey: ["bookings", "detail", "b1"],
+  });
+  expect(await screen.findByText("The latest changes didn't load")).toBeDefined();
+  expect(screen.getByRole("heading", { name: "Western Caribbean cruise" })).toBeDefined();
+  expect(screen.queryByText("This booking didn't load")).toBeNull();
+});
+
+test("a booking removed since it loaded switches to not-found on refresh", async () => {
+  let removed = false;
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/bookings/b1": () =>
+      removed
+        ? apiError(404, "NOT_FOUND", "We could not find that record.")
+        : json({ data: bookingRecord() }),
+    "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
+  });
+  const { router } = renderApp("/admin/bookings/b1");
+  await screen.findByRole("heading", { name: "Western Caribbean cruise" });
+  removed = true;
+  await router.options.context.queryClient.refetchQueries({
+    queryKey: ["bookings", "detail", "b1"],
+    exact: true,
+  });
+  expect(await screen.findByText("Booking not found")).toBeDefined();
+  expect(screen.queryByRole("heading", { name: "Western Caribbean cruise" })).toBeNull();
+});
+
 test("a missing booking shows not-found with a way back", async () => {
   api = fakeApi({
     ...session,

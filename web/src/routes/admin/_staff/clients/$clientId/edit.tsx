@@ -23,7 +23,7 @@ import { toast } from "@/components/ui/toast";
 import { ClientFields, readClientFields } from "@/features/clients/client-fields";
 import { ClientNotFound } from "@/features/clients/client-not-found";
 import { type ClientDto, clientQuery } from "@/features/clients/queries";
-import { client, readJson } from "@/lib/api";
+import { client, isGone, readJson } from "@/lib/api";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
 
 // A11 Edit client
@@ -47,7 +47,7 @@ function EditClientPage() {
       </LoadingPage>
     );
   }
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <>
         {back}

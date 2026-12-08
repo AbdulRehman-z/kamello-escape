@@ -4,6 +4,7 @@ import { ErrorState } from "@/components/query-states";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isGone } from "@/lib/api";
 import { formatDateRange } from "@/lib/format";
 import { ComponentStatusBadge, componentTypeLabel } from "./labels";
 import { type BookingDto, componentsQuery } from "./queries";
@@ -28,7 +29,7 @@ export function ComponentsCard({ booking }: { booking: BookingDto }) {
       <CardContent>
         {query.isPending ? (
           <Skeleton className="h-24" />
-        ) : query.isError ? (
+        ) : query.isLoadingError || (query.isRefetchError && isGone(query.error)) ? (
           <ErrorState
             error={query.error}
             title="Components didn't load"

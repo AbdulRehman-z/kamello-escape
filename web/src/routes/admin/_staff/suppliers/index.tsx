@@ -43,6 +43,7 @@ import {
   supplierListQuery,
 } from "@/features/suppliers/queries";
 import { SupplierSheet } from "@/features/suppliers/supplier-sheet";
+import { isGone } from "@/lib/api";
 
 const statuses = ["active", "archived"] as const;
 
@@ -155,7 +156,7 @@ type TableAreaProps = {
 
 function SuppliersTableArea({ query, filtered, onClearFilters }: TableAreaProps) {
   if (query.isPending) return <SuppliersTable rows={null} />;
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <ErrorState
         error={query.error}

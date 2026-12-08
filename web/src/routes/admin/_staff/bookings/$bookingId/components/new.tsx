@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BookingNotFound } from "@/features/bookings/booking-not-found";
 import { ComponentForm } from "@/features/bookings/component-form";
 import { bookingQuery } from "@/features/bookings/queries";
+import { isGone } from "@/lib/api";
 
 // A18 Add component
 export const Route = createFileRoute("/admin/_staff/bookings/$bookingId/components/new")({
@@ -31,7 +32,7 @@ function NewComponentPage() {
       </LoadingPage>
     );
   }
-  if (booking.isError) {
+  if (booking.isLoadingError || (booking.isRefetchError && isGone(booking.error))) {
     return (
       <>
         {back}

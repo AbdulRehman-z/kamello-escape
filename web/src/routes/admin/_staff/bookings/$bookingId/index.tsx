@@ -17,6 +17,7 @@ import { ComponentsCard } from "@/features/bookings/components-card";
 import { ArchivedBadge, BookingStatusBadge, bookingTypeLabel } from "@/features/bookings/labels";
 import { PassengersCard } from "@/features/bookings/passengers-card";
 import { type BookingDto, bookingQuery } from "@/features/bookings/queries";
+import { isGone } from "@/lib/api";
 import { formatDateRange } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 
@@ -32,7 +33,7 @@ function BookingDetailsPage() {
   const back = <BackLink to="/admin/bookings">Bookings</BackLink>;
 
   if (query.isPending) return <DetailsSkeleton back={back} />;
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <>
         {back}

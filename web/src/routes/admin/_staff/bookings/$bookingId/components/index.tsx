@@ -34,6 +34,7 @@ import {
   type ComponentDto,
   componentsQuery,
 } from "@/features/bookings/queries";
+import { isGone } from "@/lib/api";
 import { formatDateRange } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 
@@ -58,7 +59,7 @@ function ComponentsPage() {
       </LoadingPage>
     );
   }
-  if (booking.isError) {
+  if (booking.isLoadingError || (booking.isRefetchError && isGone(booking.error))) {
     return (
       <>
         {back}
@@ -118,7 +119,7 @@ function ComponentsPage() {
 function ComponentsArea({ booking }: { booking: BookingDto }) {
   const query = useQuery(componentsQuery(booking.id));
   if (query.isPending) return <Skeleton className="m-6 h-40" />;
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <ErrorState
         error={query.error}

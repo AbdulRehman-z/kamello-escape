@@ -37,7 +37,7 @@ import {
   componentsQuery,
   refreshBookings,
 } from "@/features/bookings/queries";
-import { client, expectOk } from "@/lib/api";
+import { client, expectOk, isGone } from "@/lib/api";
 
 // A18 Edit component. The API has no single-component read, so this finds it in the booking's list.
 export const Route = createFileRoute("/admin/_staff/bookings/$bookingId/components/$componentId")({
@@ -61,7 +61,12 @@ function EditComponentPage() {
       </LoadingPage>
     );
   }
-  if (booking.isError || components.isError) {
+  if (
+    booking.isLoadingError ||
+    (booking.isRefetchError && isGone(booking.error)) ||
+    components.isLoadingError ||
+    (components.isRefetchError && isGone(components.error))
+  ) {
     return (
       <>
         {back}

@@ -40,6 +40,7 @@ import {
   type BookingListSearch,
   bookingListQuery,
 } from "@/features/bookings/queries";
+import { isGone } from "@/lib/api";
 
 // A13 All bookings
 export const Route = createFileRoute("/admin/_staff/bookings/")({
@@ -204,7 +205,7 @@ type TableAreaProps = {
 
 function BookingsTableArea({ query, filtered, onClearFilters }: TableAreaProps) {
   if (query.isPending) return <BookingsTable rows={null} />;
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <ErrorState
         error={query.error}

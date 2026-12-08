@@ -93,3 +93,8 @@ export const validationError = (fieldErrors: FieldErrors) =>
 export function fieldError(error: unknown, field: string) {
   return error instanceof ApiError ? error.fieldErrors[field]?.[0] : undefined;
 }
+
+// A record that was refused (403) or removed (404) must stop showing, even if it loaded before.
+// Any other failed refresh keeps the last loaded data on screen.
+export const isGone = (error: unknown) =>
+  error instanceof ApiError && (error.status === 403 || error.status === 404);

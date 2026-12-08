@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/query-states";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ClientDto } from "@/features/clients/queries";
+import { isGone } from "@/lib/api";
 import { BookingsTable } from "./bookings-table";
 import { BOOKINGS_PAGE_SIZE, bookingListQuery } from "./queries";
 
@@ -33,7 +34,7 @@ export function ClientBookingsCard({ record }: { record: ClientDto }) {
       </CardHeader>
       {query.isPending ? (
         <BookingsTable rows={null} showClient={false} />
-      ) : query.isError ? (
+      ) : query.isLoadingError || (query.isRefetchError && isGone(query.error)) ? (
         <ErrorState
           error={query.error}
           title="Bookings didn't load"

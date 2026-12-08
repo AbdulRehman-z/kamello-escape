@@ -14,6 +14,7 @@ import { ArchiveOrRestore } from "@/features/clients/client-actions";
 import { ClientNotFound } from "@/features/clients/client-not-found";
 import { type ClientDto, clientQuery } from "@/features/clients/queries";
 import { ClientStatusBadge, PortalBadge } from "@/features/clients/status-badges";
+import { isGone } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
 // A10 Client profile. Payments, documents and identity checks join this page in the stages that
@@ -28,7 +29,7 @@ function ClientProfilePage() {
   const back = <BackLink to="/admin/clients">Clients</BackLink>;
 
   if (query.isPending) return <ProfileSkeleton back={back} />;
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <>
         {back}

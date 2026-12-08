@@ -20,6 +20,7 @@ import {
 import { ArchiveOrRestoreSupplier } from "@/features/suppliers/supplier-actions";
 import { SupplierNotFound } from "@/features/suppliers/supplier-not-found";
 import { SupplierSheet } from "@/features/suppliers/supplier-sheet";
+import { isGone } from "@/lib/api";
 
 // A23 Supplier details. Commission rules arrive in Stage 3; a payment summary only if A24 is
 // confirmed.
@@ -42,7 +43,7 @@ function SupplierDetailsPage() {
       </LoadingPage>
     );
   }
-  if (query.isError) {
+  if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
       <>
         {back}
@@ -132,7 +133,7 @@ function RelatedBookings({ supplierId }: { supplierId: string }) {
       </CardHeader>
       {query.isPending ? (
         <BookingsTable rows={null} />
-      ) : query.isError ? (
+      ) : query.isLoadingError || (query.isRefetchError && isGone(query.error)) ? (
         <ErrorState
           error={query.error}
           title="Related bookings didn't load"
