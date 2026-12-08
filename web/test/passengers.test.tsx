@@ -72,7 +72,7 @@ test("editing a passenger happens in a side panel and sends the version", async 
   });
 });
 
-test("an edit that lost a race shows the other person's changes before saving again", async () => {
+test("an edit that lost a race loads their changes and keeps what was typed", async () => {
   // The first read has Jason as an adult; after "Load their changes", a child at version 2.
   let reads = 0;
   api = fakeApi({
@@ -91,6 +91,9 @@ test("an edit that lost a race shows the other person's changes before saving ag
   renderApp("/admin/bookings/b1/passengers");
   fireEvent.click(await screen.findByRole("button", { name: "Edit Jason Rolle" }));
   const panel = await screen.findByRole("dialog");
+  fireEvent.change(within(panel).getByLabelText("Full name as on passport"), {
+    target: { value: "Jason R. Rolle" },
+  });
   fireEvent.click(within(panel).getByRole("button", { name: "Save passenger" }));
   expect(
     await within(panel).findByText("Someone else changed this passenger while you were editing."),
@@ -106,11 +109,15 @@ test("an edit that lost a race shows the other person's changes before saving ag
       ).checked,
     ).toBe(true),
   );
-  fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "Save passenger" }),
-  );
+  const reloaded = screen.getByRole("dialog");
+  expect(
+    (within(reloaded).getByLabelText("Full name as on passport") as HTMLInputElement).value,
+  ).toBe("Jason R. Rolle");
+  expect(within(reloaded).getByRole("status").textContent).toContain("Type is now Child (2–11).");
+  fireEvent.click(within(reloaded).getByRole("button", { name: "Save passenger" }));
   await waitFor(() =>
     expect(api?.requests.filter((r) => r.method === "PATCH").at(-1)?.body).toMatchObject({
+      fullName: "Jason R. Rolle",
       type: "child",
       version: 2,
     }),

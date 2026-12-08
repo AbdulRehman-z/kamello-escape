@@ -67,7 +67,7 @@ test("details show the contact and related bookings, and edits send the version"
   });
 });
 
-test("an edit that lost a race shows the other person's changes before saving again", async () => {
+test("an edit that lost a race loads their changes and keeps what was typed", async () => {
   // The first read returns version 1; after "Load their changes", version 2 with a new phone.
   let reads = 0;
   api = fakeApi({
@@ -97,11 +97,14 @@ test("an edit that lost a race shows the other person's changes before saving ag
   await waitFor(() =>
     expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("+1 954 555 0222"),
   );
-  expect((screen.getByLabelText("Contact name") as HTMLInputElement).value).toBe("Rita Vasquez");
+  // Their phone is loaded; the contact name this person typed is kept, and the notice says so.
+  expect((screen.getByLabelText("Contact name") as HTMLInputElement).value).toBe("Rita V.");
+  expect(screen.getByRole("status").textContent).toContain("Phone is now +1 954 555 0222.");
   fireEvent.click(screen.getByRole("button", { name: "Save supplier" }));
   await waitFor(() =>
     expect(api?.requests.filter((r) => r.method === "PATCH").at(-1)?.body).toMatchObject({
       phone: "+1 954 555 0222",
+      contactName: "Rita V.",
       version: 2,
     }),
   );

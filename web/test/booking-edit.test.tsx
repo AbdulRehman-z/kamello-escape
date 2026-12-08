@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { apiError, fakeApi, json, renderApp, signedInAs, staffUser } from "./app";
 import { bookingRecord } from "./fixtures";
 
@@ -64,21 +64,65 @@ test("a draft's total changes without a reason", async () => {
   await waitFor(() => expect(screen.queryByLabelText("Reason for changing the total")).toBeNull());
 });
 
-test("an edit that lost a race says so and offers the other version", async () => {
+test("after a lost race, loading their version keeps what was typed and lists their changes", async () => {
+  // Version 2 has a new destination and a new total; this person edited the title and the total.
+  let reads = 0;
   api = fakeApi({
     ...session,
-    "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
-    "PATCH /api/v1/bookings/b1": () =>
-      apiError(409, "VERSION_CONFLICT", "Someone else changed this record."),
+    "GET /api/v1/bookings/b1": () => {
+      reads += 1;
+      return json({
+        data:
+          reads === 1
+            ? bookingRecord()
+            : bookingRecord({ destination: "Roatán", totalMinor: 700000, version: 2 }),
+      });
+    },
+    "PATCH /api/v1/bookings/b1": (request) =>
+      (request.body as { version: number }).version === 1
+        ? apiError(409, "VERSION_CONFLICT", "Someone else changed this record.")
+        : json({ data: bookingRecord({ version: 3 }) }),
+    "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
   });
   renderApp("/admin/bookings/b1/edit");
   await screen.findByRole("heading", { name: "Edit booking" });
   fill("Trip title", "Caribbean cruise");
+  fill("Booking total", "6,900.00");
+  await screen.findByLabelText("Reason for changing the total");
+  fill("Reason for changing the total", "Cabin upgrade");
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   expect(
     await screen.findByText("Someone else changed this booking while you were editing."),
   ).toBeDefined();
-  expect(screen.getByRole("button", { name: "Load their changes" })).toBeDefined();
+
+  fireEvent.click(screen.getByRole("button", { name: "Load their changes" }));
+  const notice = await screen.findByRole("status");
+  expect(
+    within(notice).getByText("Their changes are loaded. What you typed is kept."),
+  ).toBeDefined();
+  expect(notice.textContent).toContain("Destination is now Roatán.");
+  expect(notice.textContent).toContain(
+    "Booking total is now $7,000.00. You changed it too, so the form keeps yours.",
+  );
+  expect(notice.textContent).not.toContain("Trip title");
+  const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
+  expect(value("Trip title")).toBe("Caribbean cruise");
+  expect(value("Destination")).toBe("Roatán");
+  expect(value("Booking total")).toBe("6900.00");
+  expect(value("Reason for changing the total")).toBe("Cabin upgrade");
+
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() =>
+    expect(api?.requests.filter((r) => r.method === "PATCH").at(-1)?.body).toMatchObject({
+      title: "Caribbean cruise",
+      destination: "Roatán",
+      totalMinor: 690000,
+      reason: "Cabin upgrade",
+      version: 2,
+    }),
+  );
 });
 
 test("an archived booking can't be edited", async () => {

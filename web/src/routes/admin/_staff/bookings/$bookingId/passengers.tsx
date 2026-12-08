@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArchiveIcon, LockIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { BackLink } from "@/components/back-link";
+import { ConflictNotice, plainValue } from "@/components/conflict-notice";
 import { FormAlert } from "@/components/form-alert";
 import { LoadingPage } from "@/components/loading-page";
 import { PageHeader } from "@/components/page-header";
@@ -44,7 +45,7 @@ import {
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { BookingNotFound } from "@/features/bookings/booking-not-found";
-import { passengerTypeLabel } from "@/features/bookings/labels";
+import { passengerTypeLabel, passengerTypes } from "@/features/bookings/labels";
 import { PassengerFields, readPassengerFields } from "@/features/bookings/passenger-fields";
 import {
   type BookingDto,
@@ -53,7 +54,8 @@ import {
   passengersQuery,
   refreshBookings,
 } from "@/features/bookings/queries";
-import { client, expectOk, isGone, readJson } from "@/lib/api";
+import { ApiError, client, expectOk, isGone, readJson } from "@/lib/api";
+import { type ConflictMerge, useConflictMerge } from "@/lib/conflict";
 import { useFocusFirstInvalid } from "@/lib/form";
 import { formatCalendarDate } from "@/lib/format";
 
@@ -272,23 +274,54 @@ function EditPassengerSheet({ passenger }: { passenger: PassengerDto }) {
         Edit
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-        {/* A new version remounts the form with fresh values, so a save never sends stale ones. */}
-        {open && (
-          <EditPassengerForm
-            key={passenger.version}
-            passenger={passenger}
-            onDone={() => setOpen(false)}
-          />
-        )}
+        {open && <EditPassenger passenger={passenger} onDone={() => setOpen(false)} />}
       </SheetContent>
     </Sheet>
   );
 }
 
-function EditPassengerForm({ passenger, onDone }: { passenger: PassengerDto; onDone: () => void }) {
+// Names and values for the notice after "Load their changes".
+const fieldLabels: Record<string, string> = {
+  fullName: "Full name",
+  dateOfBirth: "Date of birth",
+  type: "Type",
+  isLead: "Lead traveller",
+};
+
+function formatField(field: string, value: unknown) {
+  const type = passengerTypes.find((item) => item === value);
+  if (field === "type" && type) return passengerTypeLabel[type];
+  if (field === "dateOfBirth" && typeof value === "string" && value) {
+    return formatCalendarDate(value);
+  }
+  return plainValue(value);
+}
+
+// Holds what the person typed when a save loses the race, so loading the newer version keeps it.
+// Closing the panel drops it, so the next opening starts from the saved values.
+function EditPassenger({ passenger, onDone }: { passenger: PassengerDto; onDone: () => void }) {
+  const merge = useConflictMerge(passenger);
+  return (
+    // A new version (after "Load their changes") remounts the form with the merged values.
+    <EditPassengerForm
+      key={passenger.version}
+      passenger={passenger}
+      merge={merge}
+      onDone={onDone}
+    />
+  );
+}
+
+type EditPassengerFormProps = {
+  passenger: PassengerDto;
+  merge: ConflictMerge<PassengerDto>;
+  onDone: () => void;
+};
+
+function EditPassengerForm({ passenger, merge, onDone }: EditPassengerFormProps) {
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
-  const [isLead, setIsLead] = useState(passenger.isLead);
+  const [isLead, setIsLead] = useState(merge.defaults.isLead);
   const mutation = useMutation({
     mutationFn: (form: FormData) =>
       readJson(
@@ -301,6 +334,11 @@ function EditPassengerForm({ passenger, onDone }: { passenger: PassengerDto; onD
       await refreshBookings(queryClient);
       toast.add({ type: "success", title: "Passenger saved." });
       onDone();
+    },
+    onError: (error, form) => {
+      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
+        merge.keepMine(readPassengerFields(form, isLead));
+      }
     },
   });
   useFocusFirstInvalid(formRef, mutation.error);
@@ -319,6 +357,14 @@ function EditPassengerForm({ passenger, onDone }: { passenger: PassengerDto; onD
         <SheetDescription>Use the name exactly as it appears on the passport.</SheetDescription>
       </SheetHeader>
       <div className="flex flex-col gap-5 px-4 pb-4">
+        {merge.changes && (
+          <ConflictNotice
+            changes={merge.changes}
+            theirs={passenger}
+            labels={fieldLabels}
+            format={formatField}
+          />
+        )}
         <FormAlert
           error={mutation.error}
           conflict={{ subject: "passenger", onReload: () => refreshBookings(queryClient) }}
@@ -326,7 +372,7 @@ function EditPassengerForm({ passenger, onDone }: { passenger: PassengerDto; onD
         <FieldGroup className="flex flex-col gap-5">
           <PassengerFields
             idPrefix="edit"
-            defaults={passenger}
+            defaults={merge.defaults}
             error={mutation.error}
             isLead={isLead}
             onLeadChange={setIsLead}

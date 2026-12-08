@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { BackLink } from "@/components/back-link";
+import { ConflictNotice, plainValue } from "@/components/conflict-notice";
 import { FormAlert } from "@/components/form-alert";
 import { LoadingPage } from "@/components/loading-page";
 import { PageHeader } from "@/components/page-header";
@@ -23,7 +24,8 @@ import { toast } from "@/components/ui/toast";
 import { ClientFields, readClientFields } from "@/features/clients/client-fields";
 import { ClientNotFound } from "@/features/clients/client-not-found";
 import { type ClientDto, clientQuery } from "@/features/clients/queries";
-import { client, isGone, readJson } from "@/lib/api";
+import { ApiError, client, isGone, readJson } from "@/lib/api";
+import { type ConflictMerge, useConflictMerge } from "@/lib/conflict";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
 
 // A11 Edit client
@@ -67,42 +69,70 @@ function EditClientPage() {
         title="Edit client"
         description={`${query.data.name}. Changes are recorded in the audit log.`}
       />
-      {/* A new version (after "Load their changes") remounts the form with fresh values. */}
-      <EditForm key={query.data.version} record={query.data} onReload={() => query.refetch()} />
+      <EditClient record={query.data} onReload={() => query.refetch()} />
     </>
   );
 }
 
+const editableStatuses = ["active", "inactive"] as const;
 const statusItems = [
   { label: "Active", value: "active" },
   { label: "Inactive", value: "inactive" },
 ];
 
-function EditForm({ record, onReload }: { record: ClientDto; onReload: () => void }) {
+// Names and values for the notice after "Load their changes".
+const fieldLabels: Record<string, string> = {
+  name: "Full name",
+  email: "Email",
+  phone: "Phone",
+  address: "Address",
+  status: "Status",
+};
+const statusLabel: Record<string, string> = {
+  active: "Active",
+  inactive: "Inactive",
+  archived: "Archived",
+};
+
+// Holds what the person typed when a save loses the race, so loading the newer version keeps it.
+function EditClient({ record, onReload }: { record: ClientDto; onReload: () => void }) {
+  const merge = useConflictMerge(record);
+  return (
+    // A new version (after "Load their changes") remounts the form with the merged values.
+    <EditForm key={record.version} record={record} merge={merge} onReload={onReload} />
+  );
+}
+
+type EditFormProps = { record: ClientDto; merge: ConflictMerge<ClientDto>; onReload: () => void };
+
+function EditForm({ record, merge, onReload }: EditFormProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
   const archived = record.status === "archived";
 
+  const readValues = (form: FormData) => ({
+    ...readClientFields(form),
+    // Archived clients keep their status here; Restore on the profile brings them back.
+    status: editableStatuses.find((value) => value === readText(form, "status")),
+  });
   const mutation = useMutation({
-    mutationFn: (form: FormData) => {
-      const status = readText(form, "status");
-      return readJson(
+    mutationFn: (form: FormData) =>
+      readJson(
         client.clients[":id"].$patch({
           param: { id: record.id },
-          json: {
-            ...readClientFields(form),
-            version: record.version,
-            // Archived clients keep their status here; Restore on the profile brings them back.
-            status: status === "active" || status === "inactive" ? status : undefined,
-          },
+          json: { ...readValues(form), version: record.version },
         }),
-      );
-    },
+      ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["clients"] });
       toast.add({ type: "success", title: "Changes saved." });
       navigate({ to: "/admin/clients/$clientId", params: { clientId: record.id } });
+    },
+    onError: (error, form) => {
+      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
+        merge.keepMine(readValues(form));
+      }
     },
   });
   useFocusFirstInvalid(formRef, mutation.error);
@@ -119,10 +149,22 @@ function EditForm({ record, onReload }: { record: ClientDto; onReload: () => voi
         }}
       >
         <CardContent className="flex flex-col gap-5">
+          {merge.changes && (
+            <ConflictNotice
+              changes={merge.changes}
+              theirs={record}
+              labels={fieldLabels}
+              format={(field, value) =>
+                field === "status" && typeof value === "string"
+                  ? (statusLabel[value] ?? value)
+                  : plainValue(value)
+              }
+            />
+          )}
           <FormAlert error={mutation.error} conflict={{ subject: "client", onReload }} />
           <FieldGroup className="grid gap-x-6 gap-y-5 md:grid-cols-2">
             <ClientFields
-              defaults={record}
+              defaults={merge.defaults}
               error={mutation.error}
               emailHint="The client signs in with this email, so changing it changes their sign-in."
             />
@@ -136,7 +178,7 @@ function EditForm({ record, onReload }: { record: ClientDto; onReload: () => voi
             ) : (
               <Field>
                 <FieldLabel htmlFor="status">Status</FieldLabel>
-                <Select name="status" items={statusItems} defaultValue={record.status}>
+                <Select name="status" items={statusItems} defaultValue={merge.defaults.status}>
                   <SelectTrigger id="status" className="w-full">
                     <SelectValue />
                   </SelectTrigger>

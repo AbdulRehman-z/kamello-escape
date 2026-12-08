@@ -45,10 +45,16 @@ test("archiving asks first, then shows the client as archived with a Restore act
   expect(screen.getByText("Restore this client before inviting them.")).toBeDefined();
 });
 
-test("an edit that lost a race with someone else's says so and offers their version", async () => {
+test("an edit that lost a race says so, then loads their version and keeps what was typed", async () => {
+  let reads = 0;
   api = fakeApi({
     ...session,
-    "GET /api/v1/clients/c1": () => json({ data: clientRecord() }),
+    "GET /api/v1/clients/c1": () => {
+      reads += 1;
+      return json({
+        data: reads === 1 ? clientRecord() : clientRecord({ phone: "+1 242 555 0199", version: 2 }),
+      });
+    },
     "PATCH /api/v1/clients/c1": () =>
       apiError(409, "VERSION_CONFLICT", "Someone else changed this record."),
   });
@@ -62,6 +68,13 @@ test("an edit that lost a race with someone else's says so and offers their vers
   expect(screen.getByRole("button", { name: "Load their changes" })).toBeDefined();
   const patch = api.requests.find((r) => r.method === "PATCH");
   expect(patch?.body).toMatchObject({ name: "Marcus J. Pinder", version: 1, status: "active" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Load their changes" }));
+  expect((await screen.findByRole("status")).textContent).toContain(
+    "Phone is now +1 242 555 0199.",
+  );
+  expect((screen.getByLabelText("Full name") as HTMLInputElement).value).toBe("Marcus J. Pinder");
+  expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("+1 242 555 0199");
 });
 
 test("a missing client shows not-found with a way back", async () => {

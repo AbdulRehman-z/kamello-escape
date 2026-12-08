@@ -1,7 +1,13 @@
 import { DatePicker } from "@/components/date-picker";
 import { RadioChoices } from "@/components/radio-choices";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { fieldError, validationError } from "@/lib/api";
 import { readText } from "@/lib/form";
@@ -82,14 +88,22 @@ export function PassengerFields({
         options={typeOptions}
         defaultValue={defaults?.type ?? "adult"}
         error={errors.type}
+        className="md:col-span-2"
       />
-      <Field orientation="horizontal" className="self-end">
+      <Field orientation="horizontal" className="md:col-span-2">
         <Checkbox
           id={`${idPrefix}-isLead`}
           checked={isLead}
           onCheckedChange={(checked) => onLeadChange(checked)}
+          aria-describedby={`${idPrefix}-isLead-description`}
         />
-        <FieldLabel htmlFor={`${idPrefix}-isLead`}>Lead traveller</FieldLabel>
+        <FieldContent>
+          <FieldLabel htmlFor={`${idPrefix}-isLead`}>Lead traveller</FieldLabel>
+          <FieldDescription id={`${idPrefix}-isLead-description`}>
+            The main contact for this trip. Suppliers usually put the reservation in their name.
+            Only one passenger can be the lead, so choosing someone new moves it to them.
+          </FieldDescription>
+        </FieldContent>
       </Field>
     </>
   );

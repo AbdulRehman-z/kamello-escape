@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { ConflictNotice, plainValue } from "@/components/conflict-notice";
 import { FormAlert } from "@/components/form-alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,15 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { client, type FieldErrors, fieldError, readJson, validationError } from "@/lib/api";
+import {
+  ApiError,
+  client,
+  type FieldErrors,
+  fieldError,
+  readJson,
+  validationError,
+} from "@/lib/api";
+import { type ConflictMerge, useConflictMerge } from "@/lib/conflict";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
 import { supplierCategories, supplierCategoryLabel } from "./labels";
 import { refreshSuppliers, type SupplierDto } from "./queries";
@@ -68,18 +77,47 @@ export function SupplierDialog({ supplier }: { supplier?: SupplierDto }) {
       {/* The form scrolls between a fixed header and footer when the screen is short. */}
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-xl">
         {/* Each opening starts from the saved values. */}
-        {/* A new version remounts the form with fresh values, so a save never sends stale ones. */}
-        {open && (
-          <SupplierForm key={supplier?.version} supplier={supplier} onDone={() => setOpen(false)} />
-        )}
+        {open &&
+          (supplier ? (
+            <EditSupplier supplier={supplier} onDone={() => setOpen(false)} />
+          ) : (
+            <SupplierForm onDone={() => setOpen(false)} />
+          ))}
       </DialogContent>
     </Dialog>
   );
 }
 
-function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: () => void }) {
+// Names for the notice after "Load their changes".
+const fieldLabels: Record<string, string> = {
+  name: "Name",
+  category: "Category",
+  contactName: "Contact name",
+  email: "Email",
+  phone: "Phone",
+  reference: "Reference",
+  notes: "Notes",
+};
+
+// Holds what the person typed when a save loses the race, so loading the newer version keeps it.
+function EditSupplier({ supplier, onDone }: { supplier: SupplierDto; onDone: () => void }) {
+  const merge = useConflictMerge(supplier);
+  return (
+    // A new version (after "Load their changes") remounts the form with the merged values.
+    <SupplierForm key={supplier.version} supplier={supplier} merge={merge} onDone={onDone} />
+  );
+}
+
+type SupplierFormProps = {
+  supplier?: SupplierDto;
+  merge?: ConflictMerge<SupplierDto>;
+  onDone: () => void;
+};
+
+function SupplierForm({ supplier, merge, onDone }: SupplierFormProps) {
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
+  const defaults = merge?.defaults ?? supplier;
   const mutation = useMutation({
     mutationFn: async (form: FormData) => {
       const fields = readSupplierFields(form);
@@ -97,6 +135,11 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
       await refreshSuppliers(queryClient);
       toast.add({ type: "success", title: supplier ? "Changes saved." : `${saved.name} added.` });
       onDone();
+    },
+    onError: (error, form) => {
+      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
+        merge?.keepMine(readSupplierFields(form));
+      }
     },
   });
   useFocusFirstInvalid(formRef, mutation.error);
@@ -127,6 +170,19 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-5 overflow-y-auto px-6 pb-6">
+        {supplier && merge?.changes && (
+          <ConflictNotice
+            changes={merge.changes}
+            theirs={supplier}
+            labels={fieldLabels}
+            format={(field, value) => {
+              const category = supplierCategories.find((item) => item === value);
+              return field === "category" && category
+                ? supplierCategoryLabel[category]
+                : plainValue(value);
+            }}
+          />
+        )}
         <FormAlert
           error={mutation.error}
           conflict={{ subject: "supplier", onReload: () => refreshSuppliers(queryClient) }}
@@ -139,14 +195,14 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
               name="name"
               autoComplete="off"
               maxLength={200}
-              defaultValue={supplier?.name}
+              defaultValue={defaults?.name}
               aria-invalid={Boolean(errors.name)}
             />
             <FieldError>{errors.name}</FieldError>
           </Field>
           <Field data-invalid={Boolean(errors.category)}>
             <FieldLabel htmlFor="supplier-category">Category</FieldLabel>
-            <Select name="category" items={categoryItems} defaultValue={supplier?.category ?? null}>
+            <Select name="category" items={categoryItems} defaultValue={defaults?.category ?? null}>
               <SelectTrigger
                 id="supplier-category"
                 className="w-full"
@@ -180,7 +236,7 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
                 name="contactName"
                 autoComplete="off"
                 maxLength={200}
-                defaultValue={supplier?.contactName ?? ""}
+                defaultValue={defaults?.contactName ?? ""}
                 aria-invalid={Boolean(errors.contactName)}
               />
               <FieldError>{errors.contactName}</FieldError>
@@ -192,7 +248,7 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
                 name="email"
                 type="email"
                 autoComplete="off"
-                defaultValue={supplier?.email ?? ""}
+                defaultValue={defaults?.email ?? ""}
                 aria-invalid={Boolean(errors.email)}
               />
               <FieldError>{errors.email}</FieldError>
@@ -207,7 +263,7 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
                 type="tel"
                 autoComplete="off"
                 maxLength={20}
-                defaultValue={supplier?.phone ?? ""}
+                defaultValue={defaults?.phone ?? ""}
                 aria-invalid={Boolean(errors.phone)}
               />
               <FieldError>{errors.phone}</FieldError>
@@ -219,7 +275,7 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
                 name="reference"
                 autoComplete="off"
                 maxLength={100}
-                defaultValue={supplier?.reference ?? ""}
+                defaultValue={defaults?.reference ?? ""}
                 aria-invalid={Boolean(errors.reference)}
               />
               {errors.reference ? (
@@ -237,7 +293,7 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDto; onDone: ()
               id="supplier-notes"
               name="notes"
               maxLength={2000}
-              defaultValue={supplier?.notes ?? ""}
+              defaultValue={defaults?.notes ?? ""}
               aria-invalid={Boolean(errors.notes)}
             />
             {errors.notes ? (
