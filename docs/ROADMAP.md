@@ -74,7 +74,7 @@ Client screens:
 
 Infrastructure:
 
-- [ ] R2 private storage with signed, short-lived downloads, plus file type and size validation (§6 "Email, storage and jobs"). Built and tested with R2 replaced; the real round trip is unchecked because the dev R2 token is refused (8 Dec 2026). No virus scanning; see Known limitations.
+- [x] R2 private storage with signed, short-lived downloads, plus file type and size validation (§6 "Email, storage and jobs"). Real round trip checked against the dev bucket on 9 Dec 2026. No virus scanning; see Known limitations.
 - [x] Brevo email adapter with invitation and password reset templates. Sent through pg-boss jobs with retry and backoff.
 - [x] pg-boss on Bun: send, work, retry and dead letter, proven by the email queue. Scheduling arrives with the Stage 4 reminder job.
 
