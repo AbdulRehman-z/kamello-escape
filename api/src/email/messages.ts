@@ -30,3 +30,18 @@ export function passwordResetEmail(to: string, url: string): Email {
     html: `<p>Use this link to choose a new password:</p><p><a href="${escapeHtml(url)}">Reset my password</a></p><p>It expires in 1 hour. If you did not ask for this, ignore this email and your password stays the same.</p>`,
   };
 }
+
+export function staffInvitationEmail(
+  to: string,
+  name: string,
+  url: string,
+  expiresAt: Date,
+): Email {
+  const expires = formatDate(expiresAt);
+  return {
+    to,
+    subject: "You're invited to the Ka'Mello Escapes admin",
+    text: `Hello ${name},\n\nYou now have access to the Ka'Mello Escapes admin. Set your password to start:\n${url}\n\nThis link works once and expires ${expires} (Nassau time).\n\nIf you did not expect this email, you can ignore it.`,
+    html: `<p>Hello ${escapeHtml(name)},</p><p>You now have access to the Ka'Mello Escapes admin. Set your password to start:</p><p><a href="${escapeHtml(url)}">Set my password</a></p><p>This link works once and expires ${escapeHtml(expires)} (Nassau time).</p><p>If you did not expect this email, you can ignore it.</p>`,
+  };
+}

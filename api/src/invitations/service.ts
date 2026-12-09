@@ -2,15 +2,44 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { writeAudit } from "../audit";
 import { newToken } from "../auth/tokens";
 import { findClient, parseId } from "../clients/queries";
-import { db } from "../db/client";
+import { db, type Tx } from "../db/client";
 import { invitations, users } from "../db/schema";
-import { mailer } from "../email/mailer";
 import { invitationEmail } from "../email/messages";
+import { emails } from "../email/queue";
 import { env } from "../env";
 import { AppError } from "../http/errors";
 import { invitationStatus } from "./status";
 
 export const INVITATION_TTL_HOURS = 72;
+
+type InvitationTarget = { clientId: string } | { userId: string };
+
+const forTarget = (target: InvitationTarget) =>
+  "clientId" in target
+    ? eq(invitations.clientId, target.clientId)
+    : eq(invitations.userId, target.userId);
+
+export async function revokeOpenInvitations(tx: Tx, target: InvitationTarget) {
+  await tx
+    .update(invitations)
+    .set({ revokedAt: new Date(), version: sql`${invitations.version} + 1` })
+    .where(and(forTarget(target), isNull(invitations.consumedAt), isNull(invitations.revokedAt)));
+}
+
+// Only the newest link should work, so open ones are revoked first. Call inside the transaction
+// that audits it. The raw token is in the returned URL only; the database keeps its hash.
+export async function replaceInvitation(tx: Tx, target: InvitationTarget, actorId: string) {
+  await revokeOpenInvitations(tx, target);
+  const { token, hash } = newToken();
+  const expiresAt = new Date(Date.now() + INVITATION_TTL_HOURS * 60 * 60 * 1000);
+  const [created] = await tx
+    .insert(invitations)
+    .values({ ...target, tokenHash: hash, expiresAt, createdBy: actorId })
+    .returning({ id: invitations.id });
+  if (!created) throw new Error("Invitation insert returned no row");
+  // Fragment, not query string: browsers never send it to a server, so it stays out of logs.
+  return { id: created.id, url: `${env.WEB_ORIGIN}/activate#token=${token}`, expiresAt };
+}
 
 // Called by POST /api/v1/clients/:id/invitations (clients/routes.ts).
 export async function createInvitation(clientIdRaw: string, actorId: string, requestId: string) {
@@ -22,26 +51,8 @@ export async function createInvitation(clientIdRaw: string, actorId: string, req
     throw new AppError(409, "CLIENT_ARCHIVED", "Restore this client before inviting them.");
   }
 
-  const { token, hash } = newToken();
-  const expiresAt = new Date(Date.now() + INVITATION_TTL_HOURS * 60 * 60 * 1000);
-
   const invitation = await db.transaction(async (tx) => {
-    // Only the newest link should work.
-    await tx
-      .update(invitations)
-      .set({ revokedAt: new Date(), version: sql`${invitations.version} + 1` })
-      .where(
-        and(
-          eq(invitations.clientId, client.id),
-          isNull(invitations.consumedAt),
-          isNull(invitations.revokedAt),
-        ),
-      );
-    const [created] = await tx
-      .insert(invitations)
-      .values({ clientId: client.id, tokenHash: hash, expiresAt, createdBy: actorId })
-      .returning({ id: invitations.id });
-    if (!created) throw new Error("Invitation insert returned no row");
+    const created = await replaceInvitation(tx, { clientId: client.id }, actorId);
     await writeAudit(tx, {
       actorUserId: actorId,
       action: "invitation.created",
@@ -53,11 +64,11 @@ export async function createInvitation(clientIdRaw: string, actorId: string, req
     return created;
   });
 
-  // Fragment, not query string: browsers never send it to a server, so it stays out of logs.
-  const url = `${env.WEB_ORIGIN}/activate#token=${token}`;
-  await mailer.send(invitationEmail(client.email, client.name, url, expiresAt));
+  await emails.queue(
+    invitationEmail(client.email, client.name, invitation.url, invitation.expiresAt),
+  );
   // The URL is returned once so staff can copy it into WhatsApp (A12). It is never stored.
-  return { id: invitation.id, url, expiresAt };
+  return invitation;
 }
 
 // Called by GET /api/v1/clients/:id/invitations (A12 history). Newest first. Never returns token hashes.

@@ -2,11 +2,11 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "../db/client";
 import { accounts, sessions, users, verifications } from "../db/schema";
-import { mailer } from "../email/mailer";
 import { passwordResetEmail } from "../email/messages";
+import { emails } from "../email/queue";
 import { env } from "../env";
 import { hashPassword, verifyPassword } from "./password";
-import { afterSignIn, blockArchivedClients, lockOutRepeatedFailures } from "./sign-in-hooks";
+import { afterSignIn, blockClosedAccounts, lockOutRepeatedFailures } from "./sign-in-hooks";
 
 export const auth = betterAuth({
   appName: "Ka'Mello Escapes",
@@ -35,11 +35,11 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      await mailer.send(passwordResetEmail(user.email, url));
+      await emails.queue(passwordResetEmail(user.email, url));
     },
   },
   databaseHooks: {
-    session: { create: { before: blockArchivedClients } },
+    session: { create: { before: blockClosedAccounts } },
   },
   hooks: { before: lockOutRepeatedFailures, after: afterSignIn },
   rateLimit: {

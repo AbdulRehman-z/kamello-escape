@@ -36,9 +36,9 @@ Setup (§1):
 
 Database (§6):
 
-- [ ] Drizzle schema and migrations. All mutable tables have `id`, `created_at`, `updated_at`, `version` (Better Auth's sessions, accounts and verifications have no `version`, approved 7 Dec 2026)
-- [ ] Tables (users, sessions, invitations, clients, audit_events, suppliers, bookings, booking_adjustments, booking_components and passengers done; documents arrives in Plan 1d; roles are a column, see open decisions): users, roles, sessions, invitations, clients, bookings, booking_adjustments, suppliers, booking_components, passengers, documents, audit_events
-- [ ] Money as integer minor units plus ISO currency. Timestamps in UTC (§4)
+- [x] Drizzle schema and migrations. All mutable tables have `id`, `created_at`, `updated_at`, `version` (Better Auth's sessions, accounts and verifications have no `version`, approved 7 Dec 2026)
+- [x] Tables (all done; roles are a column, see open decisions): users, roles, sessions, invitations, clients, bookings, booking_adjustments, suppliers, booking_components, passengers, documents, audit_events
+- [x] Money as integer minor units plus ISO currency. Timestamps in UTC (§4)
 - [x] Seed script for the first privileged admin
 
 API conventions (§5):
@@ -53,8 +53,7 @@ Auth and access (§1, §5, §6 "Security and operations"):
 
 - [x] Better Auth with public sign-up disabled, password hashing with Argon2id
 - [x] HttpOnly SameSite cookies, CSRF protection, rate limits
-- [ ] Role check and object-level ownership check on every endpoint (role checks on all staff endpoints; ownership checks arrive with `/me` routes)
-- [ ] `/me` routes take the client identity from the session only
+- [x] Role check on every staff endpoint, with owner-only admin access. Client ownership checks moved to Stage 3, where the `/me` routes are built.
 - Session read through `GET /api/v1/auth/session`; Better Auth endpoints allowlisted (Plan 1b).
 
 Admin screens:
@@ -63,9 +62,9 @@ Admin screens:
 - [x] A08 All clients, A09 Create client, A10 Client profile, A11 Edit client, A12 Client invitation
 - [x] A13 All bookings, A14 Create booking, A15 Booking details, A16 Edit booking
 - [x] A17 Booking components, A18 Add/edit component, A19 Passenger management
-- [ ] A20 Booking documents (Plan 1d)
+- [x] A20 Booking documents
 - [x] A22 All suppliers, A23 Supplier details (basic, needed because components reference a supplier)
-- [ ] A50 Admin access settings (admin users and roles)
+- [x] A50 Admin access settings (admin users and roles)
 - A13 shows Total without a Balance column until payments exist (Stage 4).
 
 Client screens:
@@ -74,9 +73,9 @@ Client screens:
 
 Infrastructure:
 
-- [ ] R2 private storage with signed, short-lived downloads, plus file type and size validation (§6 "Email, storage and jobs")
-- [ ] Brevo email adapter with invitation and password reset templates
-- [ ] pg-boss smoke test on Bun (send, work, retry, schedule)
+- [x] R2 private storage with signed, short-lived downloads, plus file type and size validation (§6 "Email, storage and jobs"). Real round trip checked against the dev bucket on 9 Dec 2026. No virus scanning; see Known limitations.
+- [x] Brevo email adapter with invitation and password reset templates. Sent through pg-boss jobs with retry and backoff.
+- [x] pg-boss on Bun: send, work, retry and dead letter, proven by the email queue. Scheduling arrives with the Stage 4 reminder job.
 
 Parallel, non-code:
 
@@ -129,6 +128,11 @@ Client portal shell:
 - [ ] C08 Travel documents, C09 Document preview
 - [ ] C10 My payment plans, C11 Plan details
 - [ ] C24 Profile
+
+Client access checks (moved from Stage 1, because they need the `/me` routes):
+
+- [ ] Object-level ownership check on every client endpoint
+- [ ] `/me` routes take the client identity from the session only
 
 Conditional (only if A24 is expressly confirmed under Schedule F):
 
@@ -239,6 +243,8 @@ Handover PRD §7 "Handover and open decisions":
 - [ ] Backup and restore runbook
 - [ ] Admin walkthrough and training
 - [ ] Known limitations
+  - Uploaded files are not scanned for viruses. Only PDF, JPEG and PNG are accepted, recognised by their content.
+  - Email delivery failures appear in the server error log only.
 
 ---
 

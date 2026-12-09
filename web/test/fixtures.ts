@@ -109,3 +109,35 @@ export function passengerRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+// A document as GET /api/v1/bookings/:id/documents returns it.
+export function documentRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "d1",
+    bookingId: "b1",
+    fileName: "Hotel voucher, Harbourline Suites.pdf",
+    category: "voucher",
+    mimeType: "application/pdf",
+    sizeBytes: 131072,
+    visibleToClient: true,
+    uploadedBy: { id: "u1", name: "Simone Knowles" },
+    createdAt: "2026-12-08T15:00:00.000Z",
+    updatedAt: "2026-12-08T15:00:00.000Z",
+    version: 1,
+    ...overrides,
+  };
+}
+
+// An admin user as GET /api/v1/admin-users returns it.
+export function adminUserRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "u3",
+    name: "Jade Wilson",
+    email: "jade@example.com",
+    role: "admin",
+    status: "active",
+    invitationExpiresAt: null,
+    version: 1,
+    ...overrides,
+  };
+}

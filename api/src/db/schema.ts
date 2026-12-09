@@ -47,6 +47,8 @@ export const users = pgTable(
     emailVerified: boolean().notNull().default(false),
     image: text(),
     role: userRole().notNull().default("client"),
+    // Set by a privileged admin in A50. A deactivated account can't sign in.
+    deactivatedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     version: version(),
@@ -136,9 +138,9 @@ export const invitations = pgTable(
   "invitations",
   {
     id: id(),
-    clientId: uuid()
-      .notNull()
-      .references(() => clients.id),
+    // A row invites a client to the portal or a staff member to the admin, never both.
+    clientId: uuid().references(() => clients.id),
+    userId: uuid().references(() => users.id),
     // SHA-256 of the token. The token itself is only ever in the emailed link.
     tokenHash: text().notNull().unique(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
@@ -151,7 +153,11 @@ export const invitations = pgTable(
     updatedAt: updatedAt(),
     version: version(),
   },
-  (t) => [index().on(t.clientId)],
+  (t) => [
+    index().on(t.clientId),
+    index().on(t.userId),
+    check("invitations_one_target", sql`(${t.clientId} IS NULL) <> (${t.userId} IS NULL)`),
+  ],
 );
 
 // Append-only. A trigger (migration 0001) rejects UPDATE and DELETE.
@@ -376,4 +382,58 @@ export const passengers = pgTable(
     version: version(),
   },
   (t) => [index().on(t.bookingId)],
+);
+
+// Booking documents (A20). Files live in R2; this row says what each one is and who may see it.
+export const documentCategory = pgEnum("document_category", [
+  "confirmation",
+  "itinerary",
+  "ticket",
+  "voucher",
+  "signed_agreement",
+  "supplier_record",
+  "other",
+]);
+
+// Set from the file's first bytes, never from the browser's claim (bookings/documents.ts).
+export const documentMimeType = pgEnum("document_mime_type", [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
+
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+export const documents = pgTable(
+  "documents",
+  {
+    id: id(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id),
+    fileName: text().notNull(),
+    category: documentCategory().notNull(),
+    mimeType: documentMimeType().notNull(),
+    sizeBytes: integer().notNull(),
+    checksumSha256: text().notNull(),
+    objectKey: text().notNull().unique(),
+    // Staff-only until someone chooses to share it with the client.
+    visibleToClient: boolean().notNull().default(false),
+    uploadedBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    // Archived, never deleted: a signed agreement is part of the payment record.
+    archivedAt: timestamp({ withTimezone: true }),
+    archivedBy: uuid().references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    index().on(t.bookingId),
+    check(
+      "documents_size_range",
+      sql`${t.sizeBytes} BETWEEN 1 AND ${sql.raw(String(DOCUMENT_MAX_BYTES))}`,
+    ),
+  ],
 );

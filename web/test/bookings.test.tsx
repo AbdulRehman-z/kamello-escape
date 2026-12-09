@@ -76,6 +76,7 @@ test("create: pick a client, fill the trip, and the total is sent in cents", asy
     "POST /api/v1/bookings": () => json({ data: bookingRecord() }, 201),
     "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
@@ -180,6 +181,7 @@ test("details show the trip and the history of total changes", async () => {
     ...session,
     "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [adjustmentRecord()] }),
+    "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
@@ -203,6 +205,7 @@ test("archiving asks first, then shows the booking as archived with Restore", as
         data: bookingRecord(archived ? { archivedAt: "2026-12-08T16:00:00.000Z", version: 2 } : {}),
       }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
     "POST /api/v1/bookings/b1/archive": () => {
@@ -228,6 +231,7 @@ test("a refresh that fails keeps the booking on screen and says so", async () =>
         ? apiError(429, "RATE_LIMITED", "Too many requests. Wait a minute, then try again.")
         : json({ data: bookingRecord() }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
   });
@@ -251,6 +255,7 @@ test("a booking removed since it loaded switches to not-found on refresh", async
         ? apiError(404, "NOT_FOUND", "We could not find that record.")
         : json({ data: bookingRecord() }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
   });

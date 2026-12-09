@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { writeAudit } from "../audit";
 import { requireStaff } from "../auth/require-role";
@@ -20,6 +20,8 @@ export const invitationRoutes = new Hono<StaffEnv>()
         .where(
           and(
             eq(invitations.id, id),
+            // Client invitations only: staff invitations end through A50 (admin-users).
+            isNotNull(invitations.clientId),
             isNull(invitations.consumedAt),
             isNull(invitations.revokedAt),
           ),
@@ -29,7 +31,7 @@ export const invitationRoutes = new Hono<StaffEnv>()
         const [exists] = await tx
           .select({ id: invitations.id })
           .from(invitations)
-          .where(eq(invitations.id, id));
+          .where(and(eq(invitations.id, id), isNotNull(invitations.clientId)));
         if (!exists) throw notFound();
         throw new AppError(
           409,
@@ -41,7 +43,7 @@ export const invitationRoutes = new Hono<StaffEnv>()
         actorUserId: actor.id,
         action: "invitation.revoked",
         entityType: "client",
-        entityId: row.clientId,
+        entityId: row.clientId ?? undefined,
         metadata: { invitationId: id },
         requestId: c.get("requestId"),
       });

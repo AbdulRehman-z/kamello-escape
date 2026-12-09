@@ -98,3 +98,23 @@ export const passengersQuery = (bookingId: string) =>
     queryFn: async () =>
       (await readJson(client.bookings[":id"].passengers.$get({ param: { id: bookingId } }))).data,
   });
+
+export type DocumentDto = InferResponseType<
+  (typeof client.bookings)[":id"]["documents"]["$get"]
+>["data"][number];
+export type DocumentCategory = DocumentDto["category"];
+
+export const documentsQuery = (bookingId: string) =>
+  queryOptions({
+    queryKey: ["bookings", "detail", bookingId, "documents"],
+    queryFn: async () =>
+      (await readJson(client.bookings[":id"].documents.$get({ param: { id: bookingId } }))).data,
+  });
+
+// Asked for on each click: signed links expire after 5 minutes.
+export async function documentLink(id: string, disposition: "inline" | "attachment") {
+  const res = await readJson(
+    client.documents[":id"].download.$get({ param: { id }, query: { disposition } }),
+  );
+  return res.data.url;
+}

@@ -1,5 +1,11 @@
 import { Badge } from "@/components/ui/badge";
-import type { BookingStatus, BookingType, ComponentDto, PassengerDto } from "./queries";
+import type {
+  BookingStatus,
+  BookingType,
+  ComponentDto,
+  DocumentCategory,
+  PassengerDto,
+} from "./queries";
 
 type BadgeVariant = "success" | "info" | "warning" | "secondary" | "outline";
 
@@ -94,4 +100,24 @@ export const passengerTypeLabel: Record<PassengerType, string> = {
   adult: "Adult",
   child: "Child (2–11)",
   infant: "Infant (under 2)",
+};
+
+export const documentCategories = [
+  "confirmation",
+  "itinerary",
+  "ticket",
+  "voucher",
+  "signed_agreement",
+  "supplier_record",
+  "other",
+] as const satisfies readonly DocumentCategory[];
+
+export const documentCategoryLabel: Record<DocumentCategory, string> = {
+  confirmation: "Confirmation",
+  itinerary: "Itinerary",
+  ticket: "Ticket",
+  voucher: "Voucher",
+  signed_agreement: "Signed agreement",
+  supplier_record: "Supplier record",
+  other: "Other",
 };

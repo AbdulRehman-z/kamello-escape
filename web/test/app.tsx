@@ -4,7 +4,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { App } from "@/app";
 import { createAppRouter } from "@/router";
 
-export type FakeRequest = { method: string; path: string; query: URLSearchParams; body: unknown };
+export type FakeRequest = {
+  method: string;
+  path: string;
+  query: URLSearchParams;
+  body: unknown;
+  // Set for multipart uploads, which the typed client sends as FormData.
+  form?: FormData;
+};
 type Handler = (request: FakeRequest) => Response | Promise<Response>;
 
 export const json = (body: unknown, status = 200) =>
@@ -31,6 +38,7 @@ export function fakeApi(handlers: Record<string, Handler>) {
       path: url.pathname,
       query: url.searchParams,
       body: text ? JSON.parse(text) : undefined,
+      form: init?.body instanceof FormData ? init.body : undefined,
     };
     requests.push(request);
     const handler = handlers[`${method} ${url.pathname}`];
