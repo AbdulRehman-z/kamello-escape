@@ -79,7 +79,7 @@ Infrastructure:
 
 Parallel, non-code:
 
-- [ ] Start Didit account and workflow onboarding
+- [x] Start Didit account and workflow onboarding (sandbox, 9 Dec 2026)
 - [ ] Start gateway merchant onboarding (Scotiabank eCom+ preferred, Powertranz alternative)
 
 Acceptance tests covered: AUTH, and BOOK in part (§7 acceptance test matrix).
