@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { FieldError, FieldLegend, FieldSet } from "@/components/ui/field";
 
 type RadioChoicesProps<Value extends string> = {
@@ -18,8 +19,10 @@ export function RadioChoices<Value extends string>({
   error,
   className,
 }: RadioChoicesProps<Value>) {
+  // The radios are rendered here, outside the FieldSet's own scope, so they need the id passed in.
+  const errorId = useId();
   return (
-    <FieldSet data-invalid={Boolean(error)} className={className}>
+    <FieldSet data-invalid={Boolean(error)} className={className} errorId={errorId}>
       {/* A legend sits outside the fieldset's flex flow: its margin spaces it, not the gap. */}
       <FieldLegend variant="label" className="mb-2">
         {legend}
@@ -36,6 +39,7 @@ export function RadioChoices<Value extends string>({
               value={option.value}
               defaultChecked={option.value === defaultValue}
               aria-invalid={Boolean(error)}
+              aria-describedby={error ? errorId : undefined}
               className="size-4 accent-primary"
             />
             {option.label}

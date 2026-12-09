@@ -1,8 +1,10 @@
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cn } from "cn";
 import type * as React from "react";
+import { useErrorDescription } from "@/components/ui/field";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const describedBy = useErrorDescription(props["aria-invalid"], props["aria-describedby"]);
   return (
     <InputPrimitive
       type={type}
@@ -12,6 +14,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className,
       )}
       {...props}
+      aria-describedby={describedBy}
     />
   );
 }

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -22,6 +22,8 @@ export function ClientPicker({ initial, error }: ClientPickerProps) {
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<ClientOption | undefined>(initial);
+  // Shared with the radios below, which are rendered here rather than inside the Field.
+  const errorId = useId();
   // Wait until typing pauses before searching.
   useEffect(() => {
     const timer = setTimeout(() => setQ(text.trim()), 300);
@@ -35,7 +37,7 @@ export function ClientPicker({ initial, error }: ClientPickerProps) {
   ];
 
   return (
-    <Field data-invalid={Boolean(error)} className="md:col-span-2">
+    <Field data-invalid={Boolean(error)} className="md:col-span-2" errorId={errorId}>
       <FieldLabel htmlFor="client-search">Client</FieldLabel>
       <InputGroup className="max-w-md">
         <InputGroupAddon>
@@ -63,6 +65,8 @@ export function ClientPicker({ initial, error }: ClientPickerProps) {
               value={option.id}
               checked={picked?.id === option.id}
               onChange={() => setPicked(option)}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? errorId : undefined}
               className="size-4 accent-primary"
             />
             <span className="flex min-w-0 flex-col">

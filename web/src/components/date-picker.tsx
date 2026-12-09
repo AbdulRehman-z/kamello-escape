@@ -1,7 +1,8 @@
 import { CalendarIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { useErrorDescription } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatCalendarDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,9 @@ export function DatePicker({
 }: DatePickerProps) {
   const [ownValue, setOwnValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
+  const popupRef = useRef<HTMLDivElement>(null);
+  // The button reads out the chosen date, then the field's error when there is one.
+  const describedBy = useErrorDescription(invalid, `${id}-value`);
   const current = value ?? ownValue;
   const selected = current ? toLocalDate(current) : undefined;
   const minDate = min ? toLocalDate(min) : undefined;
@@ -68,7 +72,7 @@ export function DatePicker({
             id={id}
             variant="outline"
             aria-invalid={invalid}
-            aria-describedby={`${id}-value`}
+            aria-describedby={describedBy}
             className={cn(
               // Look like the text inputs beside it, not like a button.
               "w-full justify-between border-input bg-transparent px-3 font-normal hover:bg-transparent aria-expanded:bg-transparent dark:bg-input/30",
@@ -82,7 +86,17 @@ export function DatePicker({
         <CalendarIcon className="text-muted-foreground" />
       </PopoverTrigger>
       {name && <input type="hidden" name={name} value={current} />}
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent
+        ref={popupRef}
+        className="w-auto p-0"
+        align="start"
+        // Start on the day the calendar marks as focusable (the chosen day, else today), so
+        // keyboard users can move with the arrow keys at once instead of tabbing past the menus.
+        initialFocus={() =>
+          popupRef.current?.querySelector<HTMLElement>('[role="gridcell"] button[tabindex="0"]') ??
+          true
+        }
+      >
         <Calendar
           mode="single"
           captionLayout="dropdown"

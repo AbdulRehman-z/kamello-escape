@@ -131,7 +131,9 @@ function NewBookingPage() {
             </CardFooter>
           </form>
         </Card>
-        <Card className="h-fit">
+        {/* The form runs past the fold; keeping the next steps in view stops them floating
+            alone at the top of an empty column. */}
+        <Card className="h-fit lg:sticky lg:top-6">
           <CardHeader>
             <CardTitle>After you create it</CardTitle>
           </CardHeader>

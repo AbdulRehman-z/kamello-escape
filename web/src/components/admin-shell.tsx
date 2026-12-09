@@ -160,12 +160,14 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset>
+      {/* min-w-0 lets a wide table scroll inside its own box instead of widening the page. */}
+      <SidebarInset className="min-w-0">
         <header className="flex h-14 items-center gap-3 border-b bg-card px-4 md:hidden">
           <SidebarTrigger />
           <span className="font-semibold">Ka'Mello Escapes</span>
         </header>
-        <main className="w-full max-w-[1384px] px-4 py-6 md:px-8 md:py-8">{children}</main>
+        {/* SidebarInset is already the page's <main>; a second one would confuse screen readers. */}
+        <div className="w-full max-w-[1384px] px-4 py-6 md:px-8 md:py-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
