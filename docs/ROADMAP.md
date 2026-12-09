@@ -36,9 +36,9 @@ Setup (§1):
 
 Database (§6):
 
-- [ ] Drizzle schema and migrations. All mutable tables have `id`, `created_at`, `updated_at`, `version` (Better Auth's sessions, accounts and verifications have no `version`, approved 7 Dec 2026)
+- [x] Drizzle schema and migrations. All mutable tables have `id`, `created_at`, `updated_at`, `version` (Better Auth's sessions, accounts and verifications have no `version`, approved 7 Dec 2026)
 - [x] Tables (all done; roles are a column, see open decisions): users, roles, sessions, invitations, clients, bookings, booking_adjustments, suppliers, booking_components, passengers, documents, audit_events
-- [ ] Money as integer minor units plus ISO currency. Timestamps in UTC (§4)
+- [x] Money as integer minor units plus ISO currency. Timestamps in UTC (§4)
 - [x] Seed script for the first privileged admin
 
 API conventions (§5):
@@ -53,8 +53,7 @@ Auth and access (§1, §5, §6 "Security and operations"):
 
 - [x] Better Auth with public sign-up disabled, password hashing with Argon2id
 - [x] HttpOnly SameSite cookies, CSRF protection, rate limits
-- [ ] Role check and object-level ownership check on every endpoint (role checks on all staff endpoints, owner-only admin access; ownership checks arrive with `/me` routes)
-- [ ] `/me` routes take the client identity from the session only
+- [x] Role check on every staff endpoint, with owner-only admin access. Client ownership checks moved to Stage 3, where the `/me` routes are built.
 - Session read through `GET /api/v1/auth/session`; Better Auth endpoints allowlisted (Plan 1b).
 
 Admin screens:
@@ -129,6 +128,11 @@ Client portal shell:
 - [ ] C08 Travel documents, C09 Document preview
 - [ ] C10 My payment plans, C11 Plan details
 - [ ] C24 Profile
+
+Client access checks (moved from Stage 1, because they need the `/me` routes):
+
+- [ ] Object-level ownership check on every client endpoint
+- [ ] `/me` routes take the client identity from the session only
 
 Conditional (only if A24 is expressly confirmed under Schedule F):
 
