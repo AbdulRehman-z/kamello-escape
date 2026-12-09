@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { CircleAlertIcon, InfoIcon } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { FormAlert } from "@/components/form-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,10 @@ export const Route = createFileRoute("/activate")({ component: ActivatePage });
 const tokenFromHash = (hash: string) => new URLSearchParams(hash.replace(/^#/, "")).get("token");
 
 function ActivatePage() {
-  const token = tokenFromHash(useLocation({ select: (location) => location.hash })) ?? "";
+  const hash = useLocation({ select: (location) => location.hash });
+  // Read once. After activation the router moves to the admin or the portal, and the URL loses
+  // its #token a moment before this page unmounts; re-reading it then would flash "can't be used".
+  const [token] = useState(() => tokenFromHash(hash) ?? "");
   const preview = useQuery({
     queryKey: ["invitation", token],
     queryFn: () => readJson(client.auth.activate.preview.$post({ json: { token } })),
