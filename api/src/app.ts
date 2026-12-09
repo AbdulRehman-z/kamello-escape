@@ -16,6 +16,7 @@ import type { PublicEnv } from "./http/types";
 import { activationRoutes } from "./invitations/activation";
 import { invitationRoutes } from "./invitations/routes";
 import { supplierRoutes } from "./suppliers/routes";
+import { guestTransportRoutes } from "./transport/guest-routes";
 
 // Hands a request to Better Auth unchanged.
 const betterAuth = (c: Context<PublicEnv>) => auth.handler(c.req.raw);
@@ -42,7 +43,8 @@ export const app = new Hono<PublicEnv>()
   .route("/api/v1/components", componentRoutes)
   .route("/api/v1/passengers", passengerRoutes)
   .route("/api/v1/documents", documentRoutes)
-  .route("/api/v1/admin-users", adminUserRoutes);
+  .route("/api/v1/admin-users", adminUserRoutes)
+  .route("/api/v1/public/transport", guestTransportRoutes);
 
 app.onError(errorResponse);
 app.notFound(routeNotFound);
