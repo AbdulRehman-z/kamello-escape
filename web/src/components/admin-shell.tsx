@@ -1,6 +1,7 @@
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import {
   Building2Icon,
+  CarIcon,
   ChevronsUpDownIcon,
   LogOutIcon,
   LuggageIcon,
@@ -118,6 +119,15 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
                   >
                     <LuggageIcon />
                     Bookings
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    isActive={Boolean(matchRoute({ to: "/admin/transport", fuzzy: true }))}
+                    render={<Link to="/admin/transport" />}
+                  >
+                    <CarIcon />
+                    Transportation
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
