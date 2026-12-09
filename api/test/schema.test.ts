@@ -1,7 +1,16 @@
 import { expect, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../src/db/client";
-import { auditEvents, bookingAdjustments, bookings, clients, documents } from "../src/db/schema";
+import {
+  auditEvents,
+  bookingAdjustments,
+  bookings,
+  clients,
+  documents,
+  transportLegs,
+  transportQuotes,
+  transportRequests,
+} from "../src/db/schema";
 import { makeUser } from "./helpers";
 
 // Drizzle query builders are thenables, not Promises, so `.execute()` gives `rejects` a real
@@ -147,4 +156,107 @@ test("a document's size must be between 1 byte and 10 MB", async () => {
       .execute(),
   ).rejects.toMatchObject(rejectedBy(/documents_size_range/));
   await db.insert(documents).values(row(10 * 1024 * 1024));
+});
+
+const roundTripRow = {
+  transferType: "round_trip" as const,
+  guestName: "Grace Albury",
+  guestEmail: "grace@example.com",
+  arrivalFlight: "CB 214 from Miami",
+  arrivalDate: "2027-03-14",
+  arrivalTime: "14:10",
+  departureFlight: "CB 215 to Miami",
+  departureDate: "2027-03-19",
+  departureTime: "13:40",
+  pickup: "LPIA",
+  dropoff: "Westwind Villas, Cable Beach",
+  passengers: 4,
+};
+
+test("transport requests get TR references and default to new in Nassau time", async () => {
+  const [row] = await db.insert(transportRequests).values(roundTripRow).returning();
+  expect(row?.reference).toMatch(/^TR-\d{4,}$/);
+  expect(row?.status).toBe("new");
+  expect(row?.timeZone).toBe("America/Nassau");
+});
+
+test("a round trip needs all arrival and departure fields", async () => {
+  await expect(
+    db
+      .insert(transportRequests)
+      .values({ ...roundTripRow, departureTime: null })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/transport_requests_departure_fields/));
+});
+
+test("an arrival cannot carry departure fields", async () => {
+  await expect(
+    db
+      .insert(transportRequests)
+      .values({ ...roundTripRow, transferType: "arrival" })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/transport_requests_departure_fields/));
+});
+
+test("transport times must be HH:MM and the return cannot come first", async () => {
+  await expect(
+    db
+      .insert(transportRequests)
+      .values({ ...roundTripRow, arrivalTime: "2pm" })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/transport_requests_arrival_time_format/));
+  await expect(
+    db
+      .insert(transportRequests)
+      .values({ ...roundTripRow, departureDate: "2027-03-13" })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/transport_requests_dates_in_order/));
+});
+
+test("a request has one quote, and a quote has one leg per direction", async () => {
+  const staff = await makeUser("admin");
+  const [request] = await db.insert(transportRequests).values(roundTripRow).returning();
+  if (!request) throw new Error("insert returned nothing");
+  const quote = {
+    requestId: request.id,
+    chargeMinor: 17000,
+    currency: "USD",
+    validUntil: "2027-03-01",
+    createdBy: staff.id,
+  };
+  const [created] = await db.insert(transportQuotes).values(quote).returning();
+  if (!created) throw new Error("insert returned nothing");
+  await expect(db.insert(transportQuotes).values(quote).execute()).rejects.toMatchObject(
+    rejectedBy(/transport_quotes_requestId_unique/),
+  );
+  const leg = {
+    quoteId: created.id,
+    direction: "arrival" as const,
+    serviceDate: "2027-03-14",
+    pickupTime: "14:10",
+    pickup: "LPIA arrivals",
+    dropoff: "Westwind Villas",
+  };
+  await db.insert(transportLegs).values(leg);
+  await expect(db.insert(transportLegs).values(leg).execute()).rejects.toMatchObject(
+    rejectedBy(/transport_legs_quote_direction/),
+  );
+});
+
+test("a quote charge must be at least one cent", async () => {
+  const staff = await makeUser("admin");
+  const [request] = await db.insert(transportRequests).values(roundTripRow).returning();
+  if (!request) throw new Error("insert returned nothing");
+  await expect(
+    db
+      .insert(transportQuotes)
+      .values({
+        requestId: request.id,
+        chargeMinor: 0,
+        currency: "USD",
+        validUntil: "2027-03-01",
+        createdBy: staff.id,
+      })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/transport_quotes_charge_range/));
 });

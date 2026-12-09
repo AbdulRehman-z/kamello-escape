@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
@@ -14,6 +14,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -435,5 +436,155 @@ export const documents = pgTable(
       "documents_size_range",
       sql`${t.sizeBytes} BETWEEN 1 AND ${sql.raw(String(DOCUMENT_MAX_BYTES))}`,
     ),
+  ],
+);
+
+// Readable transport references: TR-1001, TR-1002, ... A rolled-back insert leaves a gap.
+export const transportReferenceSeq = pgSequence("transport_reference_seq", { startWith: 1001 });
+
+export const transferType = pgEnum("transfer_type", ["arrival", "departure", "round_trip"]);
+export type TransferType = (typeof transferType.enumValues)[number];
+// "Expired" is never stored: it is worked out from the quote's valid-until date.
+// "accepted" and later statuses arrive with quote acceptance in Stage 4.
+export const transportRequestStatus = pgEnum("transport_request_status", [
+  "new",
+  "quoted",
+  "declined",
+]);
+export const transportQuoteStatus = pgEnum("transport_quote_status", ["draft", "sent", "declined"]);
+export const quoteSendMethod = pgEnum("quote_send_method", ["email", "link"]);
+export const legDirection = pgEnum("leg_direction", ["arrival", "departure"]);
+export type LegDirection = (typeof legDirection.enumValues)[number];
+
+// $100,000.00. A single transfer never costs more; anything larger is a typing mistake.
+export const MAX_QUOTE_MINOR = 10_000_000;
+
+// "14:10": a local wall-clock time in the request's time zone.
+const localTimeFormat = (column: AnyPgColumn) => sql`${column} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`;
+
+// All three values present when the transfer type needs them, all absent otherwise.
+const tripFields = (needed: SQL, flight: AnyPgColumn, day: AnyPgColumn, time: AnyPgColumn) =>
+  sql`CASE WHEN ${needed} THEN num_nonnulls(${flight}, ${day}, ${time}) = 3 ELSE num_nonnulls(${flight}, ${day}, ${time}) = 0 END`;
+
+// C22 guest requests. Guests have no account, so contact details live on the request.
+export const transportRequests = pgTable(
+  "transport_requests",
+  {
+    id: id(),
+    reference: text().notNull().unique().default(sql`'TR-' || nextval('transport_reference_seq')`),
+    status: transportRequestStatus().notNull().default("new"),
+    transferType: transferType().notNull(),
+    guestName: text().notNull(),
+    guestEmail: text().notNull(),
+    guestPhone: text(),
+    // The flight times the guest gave. Staff set pickup times on the quote's legs.
+    arrivalFlight: text(),
+    arrivalDate: calendarDate(),
+    arrivalTime: text(),
+    departureFlight: text(),
+    departureDate: calendarDate(),
+    departureTime: text(),
+    timeZone: text().notNull().default("America/Nassau"),
+    pickup: text().notNull(),
+    dropoff: text().notNull(),
+    passengers: integer().notNull(),
+    bags: integer(),
+    notes: text(),
+    // declinedBy is the staff member, or null when the guest declined the quote.
+    declinedAt: timestamp({ withTimezone: true }),
+    declinedBy: uuid().references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    check("transport_requests_email_lowercase", sql`${t.guestEmail} = lower(${t.guestEmail})`),
+    check(
+      "transport_requests_arrival_fields",
+      tripFields(
+        sql`${t.transferType} IN ('arrival', 'round_trip')`,
+        t.arrivalFlight,
+        t.arrivalDate,
+        t.arrivalTime,
+      ),
+    ),
+    check(
+      "transport_requests_departure_fields",
+      tripFields(
+        sql`${t.transferType} IN ('departure', 'round_trip')`,
+        t.departureFlight,
+        t.departureDate,
+        t.departureTime,
+      ),
+    ),
+    check("transport_requests_arrival_time_format", localTimeFormat(t.arrivalTime)),
+    check("transport_requests_departure_time_format", localTimeFormat(t.departureTime)),
+    check("transport_requests_dates_in_order", sql`${t.departureDate} >= ${t.arrivalDate}`),
+    check("transport_requests_passengers_range", sql`${t.passengers} BETWEEN 1 AND 99`),
+    check("transport_requests_bags_range", sql`${t.bags} IS NULL OR ${t.bags} BETWEEN 0 AND 99`),
+    index().on(t.status),
+    index().on(t.arrivalDate),
+    index().on(t.departureDate),
+    index().on(t.createdAt),
+  ],
+);
+
+// A31 quotes. One per request.
+export const transportQuotes = pgTable(
+  "transport_quotes",
+  {
+    id: id(),
+    requestId: uuid()
+      .notNull()
+      .unique()
+      .references(() => transportRequests.id),
+    status: transportQuoteStatus().notNull().default("draft"),
+    // What the guest pays for the whole transfer. Driver pay and expenses arrive in Stage 3.
+    chargeMinor: minor().notNull(),
+    currency: char({ length: 3 }).notNull(),
+    // The quote works until the end of this day in Nassau.
+    validUntil: calendarDate().notNull(),
+    noteToGuest: text(),
+    // SHA-256 of the guest's link token. Null for drafts and after staff decline.
+    tokenHash: text().unique(),
+    sentAt: timestamp({ withTimezone: true }),
+    sentMethod: quoteSendMethod(),
+    declinedAt: timestamp({ withTimezone: true }),
+    createdBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    check(
+      "transport_quotes_charge_range",
+      sql`${t.chargeMinor} BETWEEN 1 AND ${sql.raw(String(MAX_QUOTE_MINOR))}`,
+    ),
+  ],
+);
+
+// One car trip on a quote. Stage 3 adds leg status and driver assignment.
+export const transportLegs = pgTable(
+  "transport_legs",
+  {
+    id: id(),
+    quoteId: uuid()
+      .notNull()
+      .references(() => transportQuotes.id),
+    direction: legDirection().notNull(),
+    serviceDate: calendarDate().notNull(),
+    pickupTime: text().notNull(),
+    pickup: text().notNull(),
+    dropoff: text().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    unique("transport_legs_quote_direction").on(t.quoteId, t.direction),
+    check("transport_legs_pickup_time_format", localTimeFormat(t.pickupTime)),
+    index().on(t.serviceDate),
   ],
 );
