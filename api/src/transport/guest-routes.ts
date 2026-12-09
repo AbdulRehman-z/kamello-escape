@@ -1,7 +1,11 @@
+import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
+import { writeAudit } from "../audit";
+import { hashToken } from "../auth/tokens";
 import { db } from "../db/client";
-import { transportRequests } from "../db/schema";
+import { transportQuotes, transportRequests } from "../db/schema";
+import { AppError } from "../http/errors";
 import { rateLimit } from "../http/rate-limit";
 import type { PublicEnv } from "../http/types";
 import { validate } from "../http/validate";
@@ -13,6 +17,7 @@ import {
   requiredText,
   upcomingDate,
 } from "./fields";
+import { isPastValidity, legsOf, toLegDto } from "./queries";
 
 const emailFormat = z.email();
 const EMAIL_MESSAGE = "Enter an email like name@example.com. We send your quote there.";
@@ -84,17 +89,99 @@ const submitLimit = rateLimit({
   message: RATE_LIMIT_MESSAGE,
 });
 
+const quoteLimit = rateLimit({ max: 30, windowMs: FIFTEEN_MINUTES, message: RATE_LIMIT_MESSAGE });
+
+// newToken() makes 32 random bytes in base64url: always 43 characters.
+const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
+
+// Malformed, unknown and cancelled links get the same answer, so a link reveals nothing.
+const linkInvalid = () =>
+  new AppError(
+    404,
+    "LINK_INVALID",
+    "This link isn't valid. It may have been replaced by a newer quote.",
+  );
+const quoteClosed = () =>
+  new AppError(409, "QUOTE_CLOSED", "This quote can no longer be declined.");
+
+async function findByToken(token: string) {
+  if (!TOKEN_FORMAT.test(token)) throw linkInvalid();
+  const [row] = await db
+    .select({ quote: transportQuotes, request: transportRequests })
+    .from(transportQuotes)
+    .innerJoin(transportRequests, eq(transportRequests.id, transportQuotes.requestId))
+    .where(eq(transportQuotes.tokenHash, hashToken(token)));
+  if (!row) throw linkInvalid();
+  return row;
+}
+
+type QuoteRow = typeof transportQuotes.$inferSelect;
+
+function guestStatus(quote: QuoteRow) {
+  if (quote.status === "declined") return "declined" as const;
+  return isPastValidity(quote.validUntil) ? ("expired" as const) : ("sent" as const);
+}
+
 // Guest endpoints: no account. The rate limit runs before validation, so invalid spam counts.
-export const guestTransportRoutes = new Hono<PublicEnv>().post(
-  "/requests",
-  submitLimit,
-  validate("json", requestBody),
-  async (c) => {
+export const guestTransportRoutes = new Hono<PublicEnv>()
+  .post("/requests", submitLimit, validate("json", requestBody), async (c) => {
     const [created] = await db
       .insert(transportRequests)
       .values(c.req.valid("json"))
       .returning({ reference: transportRequests.reference });
     if (!created) throw new Error("Transport request insert returned no row");
     return c.json({ data: { reference: created.reference } }, 201);
-  },
-);
+  })
+  // C23. Client-safe: no costs, staff names or notes (AGENTS.md "Clients must never see ...").
+  .get("/quotes/:token", quoteLimit, async (c) => {
+    const { quote, request } = await findByToken(c.req.param("token"));
+    const legs = await legsOf(quote.id);
+    return c.json({
+      data: {
+        reference: request.reference,
+        guestName: request.guestName,
+        transferType: request.transferType,
+        passengers: request.passengers,
+        bags: request.bags,
+        legs: legs.map(toLegDto),
+        chargeMinor: quote.chargeMinor,
+        currency: quote.currency,
+        validUntil: quote.validUntil,
+        noteToGuest: quote.noteToGuest,
+        status: guestStatus(quote),
+      },
+    });
+  })
+  .post("/quotes/:token/decline", quoteLimit, async (c) => {
+    const { quote, request } = await findByToken(c.req.param("token"));
+    if (guestStatus(quote) !== "sent") throw quoteClosed();
+    await db.transaction(async (tx) => {
+      const now = new Date();
+      // Only a quote that is still sent can be declined; a second click finds nothing to update.
+      const [updated] = await tx
+        .update(transportQuotes)
+        .set({ status: "declined", declinedAt: now, version: sql`${transportQuotes.version} + 1` })
+        .where(and(eq(transportQuotes.id, quote.id), eq(transportQuotes.status, "sent")))
+        .returning({ id: transportQuotes.id });
+      if (!updated) throw quoteClosed();
+      // The link keeps working so the guest sees "You declined this quote".
+      await tx
+        .update(transportRequests)
+        .set({
+          status: "declined",
+          declinedAt: now,
+          declinedBy: null,
+          version: sql`${transportRequests.version} + 1`,
+        })
+        .where(eq(transportRequests.id, request.id));
+      await writeAudit(tx, {
+        actorUserId: null,
+        action: "transport_quote.declined_by_guest",
+        entityType: "transport_quote",
+        entityId: quote.id,
+        metadata: { by: "guest" },
+        requestId: c.get("requestId"),
+      });
+    });
+    return c.body(null, 204);
+  });
