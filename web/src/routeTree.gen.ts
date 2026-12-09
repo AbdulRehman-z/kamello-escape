@@ -20,6 +20,7 @@ import { Route as AdminForgotPasswordRouteImport } from './routes/admin/forgot-p
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminResetPasswordRouteImport } from './routes/admin/reset-password'
 import { Route as AdminSessionEndedRouteImport } from './routes/admin/session-ended'
+import { Route as TransferIndexRouteImport } from './routes/transfer/index'
 import { Route as AdminStaffIndexRouteImport } from './routes/admin/_staff/index'
 import { Route as AdminStaffBookingsIndexRouteImport } from './routes/admin/_staff/bookings/index'
 import { Route as AdminStaffBookingsNewRouteImport } from './routes/admin/_staff/bookings/new'
@@ -91,6 +92,11 @@ const AdminResetPasswordRoute = AdminResetPasswordRouteImport.update({
 const AdminSessionEndedRoute = AdminSessionEndedRouteImport.update({
   id: '/admin/session-ended',
   path: '/admin/session-ended',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TransferIndexRoute = TransferIndexRouteImport.update({
+  id: '/transfer/',
+  path: '/transfer/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminStaffIndexRoute = AdminStaffIndexRouteImport.update({
@@ -208,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/admin/reset-password': typeof AdminResetPasswordRoute
   '/admin/session-ended': typeof AdminSessionEndedRoute
+  '/transfer/': typeof TransferIndexRoute
   '/admin/': typeof AdminStaffIndexRoute
   '/admin/bookings/new': typeof AdminStaffBookingsNewRoute
   '/admin/clients/new': typeof AdminStaffClientsNewRoute
@@ -237,6 +244,7 @@ export interface FileRoutesByTo {
   '/admin/reset-password': typeof AdminResetPasswordRoute
   '/admin/session-ended': typeof AdminSessionEndedRoute
   '/': typeof PortalIndexRoute
+  '/transfer': typeof TransferIndexRoute
   '/admin': typeof AdminStaffIndexRoute
   '/admin/bookings/new': typeof AdminStaffBookingsNewRoute
   '/admin/clients/new': typeof AdminStaffClientsNewRoute
@@ -269,6 +277,7 @@ export interface FileRoutesById {
   '/admin/reset-password': typeof AdminResetPasswordRoute
   '/admin/session-ended': typeof AdminSessionEndedRoute
   '/_portal/': typeof PortalIndexRoute
+  '/transfer/': typeof TransferIndexRoute
   '/admin/_staff/': typeof AdminStaffIndexRoute
   '/admin/_staff/bookings/new': typeof AdminStaffBookingsNewRoute
   '/admin/_staff/clients/new': typeof AdminStaffClientsNewRoute
@@ -301,6 +310,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/reset-password'
     | '/admin/session-ended'
+    | '/transfer/'
     | '/admin/'
     | '/admin/bookings/new'
     | '/admin/clients/new'
@@ -330,6 +340,7 @@ export interface FileRouteTypes {
     | '/admin/reset-password'
     | '/admin/session-ended'
     | '/'
+    | '/transfer'
     | '/admin'
     | '/admin/bookings/new'
     | '/admin/clients/new'
@@ -361,6 +372,7 @@ export interface FileRouteTypes {
     | '/admin/reset-password'
     | '/admin/session-ended'
     | '/_portal/'
+    | '/transfer/'
     | '/admin/_staff/'
     | '/admin/_staff/bookings/new'
     | '/admin/_staff/clients/new'
@@ -392,6 +404,7 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   AdminResetPasswordRoute: typeof AdminResetPasswordRoute
   AdminSessionEndedRoute: typeof AdminSessionEndedRoute
+  TransferIndexRoute: typeof TransferIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -471,6 +484,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/session-ended'
       fullPath: '/admin/session-ended'
       preLoaderRoute: typeof AdminSessionEndedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/transfer/': {
+      id: '/transfer/'
+      path: '/transfer'
+      fullPath: '/transfer/'
+      preLoaderRoute: typeof TransferIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/_staff/': {
@@ -676,6 +696,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   AdminResetPasswordRoute: AdminResetPasswordRoute,
   AdminSessionEndedRoute: AdminSessionEndedRoute,
+  TransferIndexRoute: TransferIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

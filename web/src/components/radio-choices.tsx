@@ -6,6 +6,7 @@ type RadioChoicesProps<Value extends string> = {
   name: string;
   options: readonly { value: Value; label: string }[];
   defaultValue?: Value;
+  onChange?: (value: Value) => void;
   error?: string;
   className?: string;
 };
@@ -16,6 +17,7 @@ export function RadioChoices<Value extends string>({
   name,
   options,
   defaultValue,
+  onChange,
   error,
   className,
 }: RadioChoicesProps<Value>) {
@@ -38,6 +40,7 @@ export function RadioChoices<Value extends string>({
               name={name}
               value={option.value}
               defaultChecked={option.value === defaultValue}
+              onChange={onChange ? () => onChange(option.value) : undefined}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
               className="size-4 accent-primary"
