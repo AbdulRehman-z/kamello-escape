@@ -316,7 +316,7 @@ function RequestRow({ row }: { row: TransportRequestListItem }) {
         <span className="block text-xs text-muted-foreground tabular-nums">{row.reference}</span>
       </TableCell>
       <TableCell className="whitespace-nowrap">{transferTypeLabel[row.transferType]}</TableCell>
-      <TableCell className="max-w-[280px]">
+      <TableCell className="max-w-[280px] min-w-48 whitespace-normal">
         <span className="line-clamp-2">{routeText(row)}</span>
       </TableCell>
       <TableCell>
