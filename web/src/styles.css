@@ -66,7 +66,7 @@
 }
 
 :root {
-  --background: #f8f6f1; /* ivory page */
+  --background: #f5f5f4; /* light neutral grey page */
   --foreground: #17140f; /* ink */
   --card: #ffffff;
   --card-foreground: #17140f;
@@ -74,11 +74,11 @@
   --popover-foreground: #17140f;
   --primary: #17140f; /* main buttons are ink, not gold */
   --primary-foreground: #ffffff;
-  --secondary: #f2efe8;
+  --secondary: #ededec;
   --secondary-foreground: #17140f;
-  --muted: #f2efe8;
-  --muted-foreground: #655e53;
-  --accent: #f2efe8;
+  --muted: #ededec;
+  --muted-foreground: #5f5f5c;
+  --accent: #ededec;
   --accent-foreground: #17140f;
   --destructive: #b42318;
   --success: #2d6a4d;
@@ -86,8 +86,8 @@
   --info: #2f5b8a;
   --highlight: #f5edd9; /* soft gold, for "check your email" style notices */
   --highlight-foreground: #83631a;
-  --border: #e6e1d6;
-  --input: #d3cbbc;
+  --border: #e4e4e2;
+  --input: #cfcfcc;
   --ring: #b8913a; /* logo gold: focus rings */
   --radius: 8px;
   --logo-ground: #000000; /* the logo file's own background, so its edges never show */
