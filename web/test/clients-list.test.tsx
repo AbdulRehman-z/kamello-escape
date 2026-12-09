@@ -74,3 +74,11 @@ test("a refused load shows the no-access message and no data", async () => {
   expect(await screen.findByText("You don't have access to this")).toBeDefined();
   expect(screen.queryByRole("table")).toBeNull();
 });
+
+test("the admin page has exactly one main landmark", async () => {
+  api = fakeApi({ ...session, "GET /api/v1/clients": () => json(listOf([])) });
+  renderApp("/admin/clients");
+  await screen.findByText("No clients yet");
+  // Screen readers jump to "main"; two nested ones make that jump ambiguous.
+  expect(screen.getAllByRole("main")).toHaveLength(1);
+});

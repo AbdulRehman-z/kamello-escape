@@ -139,8 +139,9 @@ function BookingsPage() {
               </SelectGroup>
             </SelectContent>
           </Select>
-          <div className="flex items-center gap-2">
-            <Label htmlFor="from" className="text-muted-foreground">
+          {/* Wraps on phones, where the two date fields don't fit beside each other. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Label htmlFor="from" className="whitespace-nowrap text-muted-foreground">
               Starts from
             </Label>
             <DatePicker

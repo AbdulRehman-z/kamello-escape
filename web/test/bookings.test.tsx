@@ -141,6 +141,31 @@ test("create: an empty form lists every missing field at once, without a request
     expect(await screen.findByText(message)).toBeDefined();
   }
   expect(api.requests.some((r) => r.method === "POST")).toBe(false);
+  // Each control carries its own reason for screen readers: radios, date pickers and inputs.
+  const description = (element: HTMLElement) =>
+    (element.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(" ");
+  expect(description(screen.getByRole("radio", { name: /Marcus Pinder/ }))).toBe(
+    "Choose a client.",
+  );
+  expect(description(screen.getByRole("radio", { name: "Hotel" }))).toBe("Choose a booking type.");
+  expect(description(screen.getByLabelText("Start date"))).toContain("Enter the start date.");
+  expect(description(screen.getByLabelText("Trip title"))).toContain("Enter the trip title.");
+});
+
+test("create: the date calendar opens on today and the arrow keys move between days", async () => {
+  api = fakeApi({ ...session, "GET /api/v1/clients": () => json(listOf([])) });
+  renderApp("/admin/bookings/new");
+  await screen.findByText("No active clients match");
+  fireEvent.click(screen.getByLabelText("Start date"));
+  await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^Today/));
+  const today = document.activeElement;
+  if (!(today instanceof HTMLElement)) throw new Error("No day has focus");
+  fireEvent.keyDown(today, { key: "ArrowRight" });
+  await waitFor(() => expect(document.activeElement).not.toBe(today));
+  expect(document.activeElement?.closest('[role="gridcell"]')).not.toBeNull();
 });
 
 test("create: the end date calendar starts at the start date", async () => {
