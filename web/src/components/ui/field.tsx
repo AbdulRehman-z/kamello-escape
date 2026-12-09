@@ -1,20 +1,43 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { useMemo } from "react";
+import { createContext, useContext, useId, useMemo } from "react";
 
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
-function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+// A field's error message takes its id from the Field or FieldSet around it, and the control
+// inside points at it with aria-describedby, so a screen reader reads the reason with the field.
+const FieldErrorIdContext = createContext<string | undefined>(undefined);
+
+// For a control inside a Field: adds the field's error id to aria-describedby while invalid.
+function useErrorDescription(invalid: unknown, describedBy: string | undefined) {
+  const errorId = useContext(FieldErrorIdContext);
+  const isInvalid = invalid === true || invalid === "true";
+  return [describedBy, isInvalid ? errorId : undefined].filter(Boolean).join(" ") || undefined;
+}
+
+type ErrorIdProp = {
+  // Pass one when controls the field doesn't render itself, like a radio list, need the id too.
+  errorId?: string;
+};
+
+function FieldSet({
+  className,
+  errorId,
+  ...props
+}: React.ComponentProps<"fieldset"> & ErrorIdProp) {
+  const ownId = useId();
   return (
-    <fieldset
-      data-slot="field-set"
-      className={cn(
-        "flex flex-col gap-6 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
-        className,
-      )}
-      {...props}
-    />
+    <FieldErrorIdContext.Provider value={errorId ?? ownId}>
+      <fieldset
+        data-slot="field-set"
+        className={cn(
+          "flex flex-col gap-6 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
+          className,
+        )}
+        {...props}
+      />
+    </FieldErrorIdContext.Provider>
   );
 }
 
@@ -67,16 +90,20 @@ const fieldVariants = cva("group/field flex w-full gap-2 data-[invalid=true]:tex
 function Field({
   className,
   orientation = "vertical",
+  errorId,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
+}: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants> & ErrorIdProp) {
+  const ownId = useId();
   return (
-    <div
-      role="group"
-      data-slot="field"
-      data-orientation={orientation}
-      className={cn(fieldVariants({ orientation }), className)}
-      {...props}
-    />
+    <FieldErrorIdContext.Provider value={errorId ?? ownId}>
+      <div
+        role="group"
+        data-slot="field"
+        data-orientation={orientation}
+        className={cn(fieldVariants({ orientation }), className)}
+        {...props}
+      />
+    </FieldErrorIdContext.Provider>
   );
 }
 
@@ -170,6 +197,7 @@ function FieldError({
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>;
 }) {
+  const errorId = useContext(FieldErrorIdContext);
   const content = useMemo(() => {
     if (children) {
       return children;
@@ -198,6 +226,7 @@ function FieldError({
 
   return (
     <div
+      id={errorId}
       role="alert"
       data-slot="field-error"
       className={cn("text-sm font-normal text-destructive", className)}
@@ -219,4 +248,5 @@ export {
   FieldSeparator,
   FieldSet,
   FieldTitle,
+  useErrorDescription,
 };

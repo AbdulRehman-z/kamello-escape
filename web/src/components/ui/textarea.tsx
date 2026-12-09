@@ -1,7 +1,9 @@
 import { cn } from "cn";
 import type * as React from "react";
+import { useErrorDescription } from "@/components/ui/field";
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  const describedBy = useErrorDescription(props["aria-invalid"], props["aria-describedby"]);
   return (
     <textarea
       data-slot="textarea"
@@ -10,6 +12,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         className,
       )}
       {...props}
+      aria-describedby={describedBy}
     />
   );
 }

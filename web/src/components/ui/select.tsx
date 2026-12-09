@@ -4,6 +4,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type * as React from "react";
+import { useErrorDescription } from "@/components/ui/field";
 
 const Select = SelectPrimitive.Root;
 
@@ -35,6 +36,7 @@ function SelectTrigger({
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default";
 }) {
+  const describedBy = useErrorDescription(props["aria-invalid"], props["aria-describedby"]);
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -44,6 +46,7 @@ function SelectTrigger({
         className,
       )}
       {...props}
+      aria-describedby={describedBy}
     >
       {children}
       <SelectPrimitive.Icon

@@ -37,6 +37,11 @@ test("create shows the API's field errors under the fields and moves focus there
     await screen.findByText("Enter a phone number with country code, like +1 242 555 0142."),
   ).toBeDefined();
   await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Phone")));
+  // A screen reader reads the reason with the field, not just "invalid".
+  const describedBy = screen.getByLabelText("Phone").getAttribute("aria-describedby") ?? "";
+  expect(document.getElementById(describedBy)?.textContent).toBe(
+    "Enter a phone number with country code, like +1 242 555 0142.",
+  );
 });
 
 test("create with an invitation opens the invitation page with the link ready to share", async () => {
