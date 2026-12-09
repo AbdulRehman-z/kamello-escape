@@ -14,12 +14,11 @@ import { checkNewPassword, PasswordFields } from "@/features/auth/password-field
 import { ApiError, client, expectOk, readJson, validationError } from "@/lib/api";
 import { homeFor, sessionQuery, signIn } from "@/lib/auth";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
+import { tokenFromHash } from "@/lib/link-token";
 
 // C02 Invitation activation. The emailed link is /activate#token=...; the token sits after
 // the # so it never reaches a server log.
 export const Route = createFileRoute("/activate")({ component: ActivatePage });
-
-const tokenFromHash = (hash: string) => new URLSearchParams(hash.replace(/^#/, "")).get("token");
 
 function ActivatePage() {
   const hash = useLocation({ select: (location) => location.hash });

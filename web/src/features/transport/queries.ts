@@ -62,3 +62,8 @@ export const refreshTransport = (queryClient: QueryClient) =>
 // api/src/transport/queries.ts).
 export const legsFor = (type: TransferType): LegDirection[] =>
   type === "round_trip" ? ["arrival", "departure"] : [type];
+
+// C23: the client-safe quote a guest's link opens.
+export type GuestQuote = InferResponseType<
+  (typeof client.public.transport.quotes)[":token"]["$get"]
+>["data"];
