@@ -221,124 +221,127 @@ export function QuoteForm({ request }: { request: TransportRequestDetail }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-      <Card>
-        <form
-          ref={formRef}
-          noValidate
-          className="flex flex-col gap-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit("send");
-          }}
-        >
-          <CardHeader>
-            <CardTitle>Quote</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-6">
-            <FormAlert
-              error={mutation.error}
-              conflict={{ subject: "quote", onReload: loadLatest }}
-            />
-            {input.legs.map((leg, index) => (
-              <LegFields
-                key={leg.direction}
-                leg={leg}
-                legCount={input.legs.length}
-                today={today}
-                error={(field) => error(`legs.${index}.${field}`)}
-                onChange={(patch) => updateLeg(index, patch)}
+      <div className="flex flex-col gap-4">
+        {/* Above the form, not inside its card, so staff read it before they change anything. */}
+        {linkLive && (
+          <Alert>
+            <InfoIcon />
+            <AlertDescription>
+              The guest's current link will stop working. Send the quote again after saving.
+            </AlertDescription>
+          </Alert>
+        )}
+        <Card>
+          <form
+            ref={formRef}
+            noValidate
+            className="flex flex-col gap-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit("send");
+            }}
+          >
+            <CardHeader>
+              <CardTitle>Quote</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-6">
+              <FormAlert
+                error={mutation.error}
+                conflict={{ subject: "quote", onReload: loadLatest }}
               />
-            ))}
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field data-invalid={Boolean(error("chargeMinor"))}>
-                <FieldLabel htmlFor="charge">Client charge</FieldLabel>
-                <InputGroup>
-                  <InputGroupAddon>
-                    <InputGroupText>USD</InputGroupText>
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    id="charge"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={input.charge}
-                    onChange={(event) =>
-                      setInput((previous) => ({ ...previous, charge: event.target.value }))
-                    }
-                    aria-invalid={Boolean(error("chargeMinor"))}
-                  />
-                </InputGroup>
-                {error("chargeMinor") ? (
-                  <FieldError>{error("chargeMinor")}</FieldError>
-                ) : (
-                  <FieldDescription>For the whole transfer.</FieldDescription>
-                )}
-              </Field>
-              <Field data-invalid={Boolean(error("validUntil"))}>
-                <FieldLabel htmlFor="valid-until">Quote valid until</FieldLabel>
-                <DatePicker
-                  id="valid-until"
-                  value={input.validUntil}
-                  onChange={(validUntil) => setInput((previous) => ({ ...previous, validUntil }))}
-                  min={today}
-                  aria-invalid={Boolean(error("validUntil"))}
+              {input.legs.map((leg, index) => (
+                <LegFields
+                  key={leg.direction}
+                  leg={leg}
+                  legCount={input.legs.length}
+                  today={today}
+                  error={(field) => error(`legs.${index}.${field}`)}
+                  onChange={(patch) => updateLeg(index, patch)}
                 />
-                {error("validUntil") ? (
-                  <FieldError>{error("validUntil")}</FieldError>
+              ))}
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field data-invalid={Boolean(error("chargeMinor"))}>
+                  <FieldLabel htmlFor="charge">Client charge</FieldLabel>
+                  <InputGroup>
+                    <InputGroupAddon>
+                      <InputGroupText>USD</InputGroupText>
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      id="charge"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={input.charge}
+                      onChange={(event) =>
+                        setInput((previous) => ({ ...previous, charge: event.target.value }))
+                      }
+                      aria-invalid={Boolean(error("chargeMinor"))}
+                    />
+                  </InputGroup>
+                  {error("chargeMinor") ? (
+                    <FieldError>{error("chargeMinor")}</FieldError>
+                  ) : (
+                    <FieldDescription>For the whole transfer.</FieldDescription>
+                  )}
+                </Field>
+                <Field data-invalid={Boolean(error("validUntil"))}>
+                  <FieldLabel htmlFor="valid-until">Quote valid until</FieldLabel>
+                  <DatePicker
+                    id="valid-until"
+                    value={input.validUntil}
+                    onChange={(validUntil) => setInput((previous) => ({ ...previous, validUntil }))}
+                    min={today}
+                    aria-invalid={Boolean(error("validUntil"))}
+                  />
+                  {error("validUntil") ? (
+                    <FieldError>{error("validUntil")}</FieldError>
+                  ) : (
+                    <FieldDescription>The link stops working after this day.</FieldDescription>
+                  )}
+                </Field>
+              </div>
+              <RadioChoices
+                legend="Send by"
+                name="sendBy"
+                options={sendOptions}
+                defaultValue={input.sendBy}
+                onChange={(sendBy) => setInput((previous) => ({ ...previous, sendBy }))}
+              />
+              <Field data-invalid={Boolean(error("noteToGuest"))}>
+                <FieldLabel htmlFor="note-to-guest">Note to guest</FieldLabel>
+                <Textarea
+                  id="note-to-guest"
+                  maxLength={2000}
+                  value={input.noteToGuest}
+                  onChange={(event) =>
+                    setInput((previous) => ({ ...previous, noteToGuest: event.target.value }))
+                  }
+                  aria-invalid={Boolean(error("noteToGuest"))}
+                />
+                {error("noteToGuest") ? (
+                  <FieldError>{error("noteToGuest")}</FieldError>
                 ) : (
-                  <FieldDescription>The link stops working after this day.</FieldDescription>
+                  <FieldDescription>The guest sees this on the quote.</FieldDescription>
                 )}
               </Field>
-            </div>
-            <RadioChoices
-              legend="Send by"
-              name="sendBy"
-              options={sendOptions}
-              defaultValue={input.sendBy}
-              onChange={(sendBy) => setInput((previous) => ({ ...previous, sendBy }))}
-            />
-            <Field data-invalid={Boolean(error("noteToGuest"))}>
-              <FieldLabel htmlFor="note-to-guest">Note to guest</FieldLabel>
-              <Textarea
-                id="note-to-guest"
-                maxLength={2000}
-                value={input.noteToGuest}
-                onChange={(event) =>
-                  setInput((previous) => ({ ...previous, noteToGuest: event.target.value }))
-                }
-                aria-invalid={Boolean(error("noteToGuest"))}
-              />
-              {error("noteToGuest") ? (
-                <FieldError>{error("noteToGuest")}</FieldError>
-              ) : (
-                <FieldDescription>The guest sees this on the quote.</FieldDescription>
-              )}
-            </Field>
-            {linkLive && (
-              <Alert>
-                <InfoIcon />
-                <AlertDescription>
-                  The guest's current link will stop working. Send the quote again after saving.
-                </AlertDescription>
-              </Alert>
-            )}
-          </CardContent>
-          <CardFooter className="justify-end gap-2 border-t">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={mutation.isPending}
-              onClick={() => submit("draft")}
-            >
-              {busy("draft") && <Spinner data-icon="inline-start" />}
-              {busy("draft") ? "Saving…" : "Save draft"}
-            </Button>
-            <Button type="submit" disabled={mutation.isPending}>
-              {busy("send") && <Spinner data-icon="inline-start" />}
-              {busy("send") ? "Sending…" : "Send quote"}
-            </Button>
-          </CardFooter>
-        </form>
-      </Card>
+            </CardContent>
+            <CardFooter className="justify-end gap-2 border-t">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={mutation.isPending}
+                onClick={() => submit("draft")}
+              >
+                {busy("draft") && <Spinner data-icon="inline-start" />}
+                {busy("draft") ? "Saving…" : "Save draft"}
+              </Button>
+              <Button type="submit" disabled={mutation.isPending}>
+                {busy("send") && <Spinner data-icon="inline-start" />}
+                {busy("send") ? "Sending…" : "Send quote"}
+              </Button>
+            </CardFooter>
+          </form>
+        </Card>
+      </div>
       <div className="flex flex-col gap-4">
         <GuestPreview input={input} />
         <Alert>
@@ -426,24 +429,24 @@ function GuestPreview({ input }: { input: QuoteInput }) {
         <CardTitle>What the guest sees</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
-        <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2">
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-y-2">
           {input.legs.map((leg) => (
             <Fragment key={leg.direction}>
               <dt className="text-muted-foreground">
                 {legLabel(leg.direction, input.legs.length)}
               </dt>
-              <dd className="text-right">
+              <dd className="pl-4 text-right">
                 {leg.serviceDate ? formatCalendarDate(leg.serviceDate) : "Date not set"}
                 {leg.pickupTime ? `, ${formatTime(leg.pickupTime)}` : ""}
               </dd>
             </Fragment>
           ))}
           <dt className="border-t pt-2 font-semibold">Total</dt>
-          <dd className="border-t pt-2 text-right font-semibold tabular-nums">
+          <dd className="border-t pt-2 pl-4 text-right font-semibold tabular-nums">
             {charge === null ? "Not set" : `${formatMoney(charge, "USD")} USD`}
           </dd>
         </dl>
-        <p className="text-muted-foreground">
+        <p className="text-pretty text-muted-foreground">
           {input.validUntil
             ? `Valid until ${formatCalendarDate(input.validUntil)}.`
             : "Set the date the quote is valid until."}{" "}

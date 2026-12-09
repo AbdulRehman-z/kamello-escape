@@ -145,7 +145,7 @@ function QuoteDetails({ quote, token, onChange }: QuoteDetailsProps) {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight">
+        <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance">
           Your transfer quote, {quote.reference}
         </h1>
         <p className="text-base text-muted-foreground">

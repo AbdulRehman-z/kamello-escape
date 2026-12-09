@@ -117,7 +117,7 @@ function Details({ rows }: { rows: [string, ReactNode][] }) {
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>
-          <dd className="break-words">{value}</dd>
+          <dd className="break-words text-pretty">{value}</dd>
         </div>
       ))}
     </dl>
