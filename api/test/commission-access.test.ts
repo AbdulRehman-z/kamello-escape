@@ -18,6 +18,8 @@ const routes: [string, string][] = [
   ["PATCH", `/api/v1/commissions/${id}`],
   ["POST", `/api/v1/commissions/${id}/adjustments`],
   ["POST", "/api/v1/commissions/mark-received"],
+  ["GET", "/api/v1/commissions/summary"],
+  ["GET", "/api/v1/commissions/export"],
 ];
 
 let clientCookie = "";

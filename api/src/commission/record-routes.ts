@@ -20,6 +20,7 @@ import { AppError, notFound, versionConflict } from "../http/errors";
 import { listQuery, offset, pageMeta } from "../http/list";
 import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
+import { commissionCsv } from "./export";
 import { adjustmentAmounts, commissionAmounts } from "./math";
 import {
   countRecords,
@@ -34,6 +35,7 @@ import {
   termsOf,
   toRecordListItem,
 } from "./queries";
+import { commissionSummary } from "./summary";
 
 const listParams = listQuery.extend({
   status: z.enum(commissionStatus.enumValues).optional(),
@@ -42,6 +44,22 @@ const listParams = listQuery.extend({
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
 });
+
+const exportParams = listParams.omit({ page: true, limit: true });
+
+const summaryParams = z
+  .object({
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    supplierId: z.uuid().optional(),
+  })
+  .refine(({ from, to }) => !from || !to || from <= to, {
+    message: "The end date can't be before the start date.",
+    path: ["to"],
+  });
+
+// One row per booking and supplier stays small, so the file is built on the request.
+const EXPORT_MAX_ROWS = 10_000;
 
 const createBody = z.object({
   bookingId: z.uuid({ error: "Choose a booking." }),
@@ -137,6 +155,22 @@ export const commissionRoutes = new Hono<StaffEnv>()
     return c.json({ data: rows.map(toRecordListItem), meta: pageMeta(page, limit, total) });
   })
   // One supplier remittance often pays several records (spec, "Received status").
+  .get("/summary", validate("query", summaryParams), async (c) => {
+    return c.json({ data: await commissionSummary(c.req.valid("query")) });
+  })
+  .get("/export", validate("query", exportParams), async (c) => {
+    const where = recordWhere(c.req.valid("query"));
+    if ((await countRecords(where)) > EXPORT_MAX_ROWS) {
+      throw new AppError(422, "TOO_MANY_ROWS", "Too many rows to export. Narrow the dates.");
+    }
+    const rows = await selectRecords()
+      .where(where)
+      .orderBy(...recordOrder);
+    return c.body(commissionCsv(rows.map(toRecordListItem)), 200, {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="commission-${todayInNassau()}.csv"`,
+    });
+  })
   .post("/mark-received", validate("json", markReceivedBody), async (c) => {
     const { records, receivedOn: day, paymentReference: reference } = c.req.valid("json");
     const actor = c.get("user");
