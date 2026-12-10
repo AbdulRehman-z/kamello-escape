@@ -86,7 +86,8 @@ export async function requireEditableBooking(tx: Tx, id: string) {
   if (row.archivedAt) throw bookingArchived();
 }
 
-const fieldProblem = (field: string, message: string) =>
+// A 422 for one form field. Commission routes use it too.
+export const fieldProblem = (field: string, message: string) =>
   new AppError(422, "VALIDATION_FAILED", "Some fields need attention.", { [field]: [message] });
 
 export const endDateError = () =>

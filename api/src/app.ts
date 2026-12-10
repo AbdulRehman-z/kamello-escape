@@ -10,6 +10,7 @@ import { documentRoutes } from "./bookings/documents";
 import { passengerRoutes } from "./bookings/passengers";
 import { bookingRoutes } from "./bookings/routes";
 import { clientRoutes } from "./clients/routes";
+import { commissionRuleRoutes } from "./commission/rule-routes";
 import { env } from "./env";
 import { errorResponse, routeNotFound } from "./http/errors";
 import type { PublicEnv } from "./http/types";
@@ -46,6 +47,7 @@ export const app = new Hono<PublicEnv>()
   .route("/api/v1/passengers", passengerRoutes)
   .route("/api/v1/documents", documentRoutes)
   .route("/api/v1/admin-users", adminUserRoutes)
+  .route("/api/v1/commission-rules", commissionRuleRoutes)
   .route("/api/v1/public/transport", guestTransportRoutes)
   .route("/api/v1/transport/requests", transportRequestRoutes)
   .route("/api/v1/transport/quotes", transportQuoteRoutes);
