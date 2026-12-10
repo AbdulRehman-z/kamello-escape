@@ -18,6 +18,6 @@ afterAll(async () => {
 // TRUNCATE skips row-level triggers, so the append-only audit table can be cleared in tests.
 beforeEach(async () => {
   await db.execute(
-    sql`TRUNCATE transport_legs, transport_quotes, transport_requests, documents, passengers, booking_components, booking_adjustments, bookings, suppliers, audit_events, invitations, clients, verifications, accounts, sessions, users CASCADE`,
+    sql`TRUNCATE commission_adjustments, commissions, commission_rules, transport_legs, transport_quotes, transport_requests, documents, passengers, booking_components, booking_adjustments, bookings, suppliers, audit_events, invitations, clients, verifications, accounts, sessions, users CASCADE`,
   );
 });

@@ -15,6 +15,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -586,5 +587,174 @@ export const transportLegs = pgTable(
     unique("transport_legs_quote_direction").on(t.quoteId, t.direction),
     check("transport_legs_pickup_time_format", localTimeFormat(t.pickupTime)),
     index().on(t.serviceDate),
+  ],
+);
+
+// Commission (Stage 3a). Percentages are basis points: an integer where 1250 means 12.50%,
+// so no floating point touches a rate.
+export const MAX_BPS = 10_000;
+// $100,000.00. The largest fixed commission or fixed host share a rule takes.
+export const MAX_RULE_FIXED_MINOR = 10_000_000;
+
+export const commissionRuleLevel = pgEnum("commission_rule_level", [
+  "default",
+  "supplier",
+  "booking",
+]);
+export type CommissionRuleLevel = (typeof commissionRuleLevel.enumValues)[number];
+// How a commission, or a host share, is worked out.
+export const commissionValueType = pgEnum("commission_value_type", ["percentage", "fixed"]);
+export type CommissionValueType = (typeof commissionValueType.enumValues)[number];
+export const commissionStatus = pgEnum("commission_status", ["pending", "received"]);
+
+// The value column for the chosen type is set and in range, and the other one is empty.
+// A check that comes out NULL passes, so every comparison is guarded with IS NOT NULL.
+const valueForType = (type: AnyPgColumn, bps: AnyPgColumn, minor: AnyPgColumn, minMinor: number) =>
+  sql`CASE WHEN ${type} = 'percentage' THEN ${bps} IS NOT NULL AND ${bps} BETWEEN 0 AND ${sql.raw(String(MAX_BPS))} AND ${minor} IS NULL ELSE ${minor} IS NOT NULL AND ${minor} BETWEEN ${sql.raw(String(minMinor))} AND ${sql.raw(String(MAX_RULE_FIXED_MINOR))} AND ${bps} IS NULL END`;
+
+// A26 rules. Never deleted: records point at them. Archived rules stop applying.
+export const commissionRules = pgTable(
+  "commission_rules",
+  {
+    id: id(),
+    level: commissionRuleLevel().notNull(),
+    // Set for supplier rules and booking overrides.
+    supplierId: uuid().references(() => suppliers.id),
+    // Set only for booking overrides.
+    bookingId: uuid().references(() => bookings.id),
+    commissionType: commissionValueType().notNull(),
+    rateBps: integer(),
+    fixedMinor: minor(),
+    hostShareType: commissionValueType().notNull(),
+    hostShareBps: integer(),
+    hostShareMinor: minor(),
+    // Who the host share goes to: a supplier in the host_agency category.
+    hostAgencyId: uuid().references(() => suppliers.id),
+    currency: char({ length: 3 }).notNull(),
+    archivedAt: timestamp({ withTimezone: true }),
+    archivedBy: uuid().references(() => users.id),
+    createdBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    check(
+      "commission_rules_level_target",
+      sql`CASE ${t.level} WHEN 'default' THEN ${t.supplierId} IS NULL AND ${t.bookingId} IS NULL WHEN 'supplier' THEN ${t.supplierId} IS NOT NULL AND ${t.bookingId} IS NULL ELSE ${t.supplierId} IS NOT NULL AND ${t.bookingId} IS NOT NULL END`,
+    ),
+    check(
+      "commission_rules_commission_value",
+      valueForType(t.commissionType, t.rateBps, t.fixedMinor, 1),
+    ),
+    check(
+      "commission_rules_host_share_value",
+      valueForType(t.hostShareType, t.hostShareBps, t.hostShareMinor, 0),
+    ),
+    // One active rule per level and target (spec, "Rules").
+    uniqueIndex("commission_rules_one_default")
+      .on(t.level)
+      .where(sql`${t.level} = 'default' AND ${t.archivedAt} IS NULL`),
+    uniqueIndex("commission_rules_one_per_supplier")
+      .on(t.supplierId)
+      .where(sql`${t.level} = 'supplier' AND ${t.archivedAt} IS NULL`),
+    uniqueIndex("commission_rules_one_per_booking_supplier")
+      .on(t.bookingId, t.supplierId)
+      .where(sql`${t.level} = 'booking' AND ${t.archivedAt} IS NULL`),
+  ],
+);
+
+// A27 records: one per booking and supplier. The rule's terms are copied here when the record
+// is created, and a trigger (migration 0010) keeps the copy and the amounts from changing.
+// Corrections are commission_adjustments; current values are the original plus those.
+export const commissions = pgTable(
+  "commissions",
+  {
+    id: id(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id),
+    supplierId: uuid()
+      .notNull()
+      .references(() => suppliers.id),
+    ruleId: uuid()
+      .notNull()
+      .references(() => commissionRules.id),
+    commissionType: commissionValueType().notNull(),
+    rateBps: integer(),
+    fixedMinor: minor(),
+    hostShareType: commissionValueType().notNull(),
+    hostShareBps: integer(),
+    hostShareMinor: minor(),
+    hostAgencyId: uuid().references(() => suppliers.id),
+    // The eligible base staff typed: usually the fare without taxes and port fees.
+    baseMinor: minor().notNull(),
+    grossMinor: minor().notNull(),
+    hostMinor: minor().notNull(),
+    netMinor: minor().notNull(),
+    currency: char({ length: 3 }).notNull(),
+    status: commissionStatus().notNull().default("pending"),
+    expectedOn: calendarDate(),
+    receivedOn: calendarDate(),
+    // The supplier's remittance number or similar. Received status is recorded by hand.
+    paymentReference: text(),
+    createdBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    unique("commissions_booking_supplier").on(t.bookingId, t.supplierId),
+    check("commissions_net_matches", sql`${t.netMinor} = ${t.grossMinor} - ${t.hostMinor}`),
+    check(
+      "commissions_amounts_range",
+      sql`${minorInRange(t.baseMinor)} AND ${minorInRange(t.grossMinor)} AND ${t.hostMinor} BETWEEN 0 AND ${t.grossMinor}`,
+    ),
+    check(
+      "commissions_received_on",
+      sql`(${t.status} = 'received') = (${t.receivedOn} IS NOT NULL)`,
+    ),
+    check(
+      "commissions_commission_value",
+      valueForType(t.commissionType, t.rateBps, t.fixedMinor, 1),
+    ),
+    check(
+      "commissions_host_share_value",
+      valueForType(t.hostShareType, t.hostShareBps, t.hostShareMinor, 0),
+    ),
+    index().on(t.supplierId),
+    index().on(t.status),
+  ],
+);
+
+// Append-only. A trigger (migration 0010) rejects UPDATE and DELETE.
+export const commissionAdjustments = pgTable(
+  "commission_adjustments",
+  {
+    id: id(),
+    commissionId: uuid()
+      .notNull()
+      .references(() => commissions.id),
+    grossDeltaMinor: minor().notNull(),
+    hostDeltaMinor: minor().notNull(),
+    netDeltaMinor: minor().notNull(),
+    currency: char({ length: 3 }).notNull(),
+    reason: text().notNull(),
+    actorUserId: uuid()
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      "commission_adjustments_net_matches",
+      sql`${t.netDeltaMinor} = ${t.grossDeltaMinor} - ${t.hostDeltaMinor}`,
+    ),
+    check("commission_adjustments_gross_not_zero", sql`${t.grossDeltaMinor} <> 0`),
+    index().on(t.commissionId),
   ],
 );

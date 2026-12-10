@@ -64,6 +64,20 @@
       "when": 1796810380062,
       "tag": "0008_transport",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796900002794,
+      "tag": "0009_commission",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796900008999,
+      "tag": "0010_commission_triggers",
+      "breakpoints": true
     }
   ]
 }

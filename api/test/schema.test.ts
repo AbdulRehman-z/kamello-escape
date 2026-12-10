@@ -6,7 +6,11 @@ import {
   bookingAdjustments,
   bookings,
   clients,
+  commissionAdjustments,
+  commissionRules,
+  commissions,
   documents,
+  suppliers,
   transportLegs,
   transportQuotes,
   transportRequests,
@@ -259,4 +263,189 @@ test("a quote charge must be at least one cent", async () => {
       })
       .execute(),
   ).rejects.toMatchObject(rejectedBy(/transport_quotes_charge_range/));
+});
+
+async function seedCommission() {
+  const { staff, booking } = await seedBooking();
+  const [supplier] = await db
+    .insert(suppliers)
+    .values({ name: "Coral Line Cruises", category: "cruise_line" })
+    .returning();
+  if (!supplier) throw new Error("supplier insert returned nothing");
+  const [rule] = await db
+    .insert(commissionRules)
+    .values({
+      level: "default",
+      commissionType: "percentage",
+      rateBps: 1200,
+      hostShareType: "percentage",
+      hostShareBps: 2000,
+      currency: "USD",
+      createdBy: staff.id,
+    })
+    .returning();
+  if (!rule) throw new Error("rule insert returned nothing");
+  const record = {
+    bookingId: booking.id,
+    supplierId: supplier.id,
+    ruleId: rule.id,
+    commissionType: "percentage" as const,
+    rateBps: 1200,
+    hostShareType: "percentage" as const,
+    hostShareBps: 2000,
+    baseMinor: 598000,
+    grossMinor: 71760,
+    hostMinor: 14352,
+    netMinor: 57408,
+    currency: "USD",
+    createdBy: staff.id,
+  };
+  return { staff, booking, supplier, rule, record };
+}
+
+test("only one default commission rule is active at a time", async () => {
+  const { staff, rule } = await seedCommission();
+  const second = {
+    level: "default" as const,
+    commissionType: "percentage" as const,
+    rateBps: 1000,
+    hostShareType: "percentage" as const,
+    hostShareBps: 0,
+    currency: "USD",
+    createdBy: staff.id,
+  };
+  await expect(db.insert(commissionRules).values(second).execute()).rejects.toMatchObject(
+    rejectedBy(/commission_rules_one_default/),
+  );
+  await db
+    .update(commissionRules)
+    .set({ archivedAt: new Date() })
+    .where(eq(commissionRules.id, rule.id));
+  await db.insert(commissionRules).values(second);
+});
+
+test("a rule's level matches its target, and each type has only its own value", async () => {
+  const { staff } = await seedCommission();
+  const base = {
+    commissionType: "percentage" as const,
+    rateBps: 1000,
+    hostShareType: "percentage" as const,
+    hostShareBps: 0,
+    currency: "USD",
+    createdBy: staff.id,
+  };
+  await expect(
+    db
+      .insert(commissionRules)
+      .values({ ...base, level: "supplier" })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/commission_rules_level_target/));
+  await expect(
+    db
+      .insert(commissionRules)
+      .values({ ...base, level: "default", rateBps: null })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/commission_rules_commission_value/));
+  await expect(
+    db
+      .insert(commissionRules)
+      .values({ ...base, level: "default", fixedMinor: 60000 })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/commission_rules_commission_value/));
+  await expect(
+    db
+      .insert(commissionRules)
+      .values({ ...base, level: "default", hostShareBps: 10001 })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/commission_rules_host_share_value/));
+});
+
+test("one commission record per booking and supplier, and net is gross minus host", async () => {
+  const { record } = await seedCommission();
+  await db.insert(commissions).values(record);
+  await expect(db.insert(commissions).values(record).execute()).rejects.toMatchObject(
+    rejectedBy(/commissions_booking_supplier/),
+  );
+  await db.delete(commissions);
+  await expect(
+    db
+      .insert(commissions)
+      .values({ ...record, netMinor: 57000 })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/commissions_net_matches/));
+});
+
+test("a received record has a received date, and a pending one has none", async () => {
+  const { record } = await seedCommission();
+  await expect(
+    db
+      .insert(commissions)
+      .values({ ...record, status: "received" })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/commissions_received_on/));
+  await expect(
+    db
+      .insert(commissions)
+      .values({ ...record, receivedOn: "2026-12-01" })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/commissions_received_on/));
+});
+
+test("a record's rule copy and amounts can't change, but its status can", async () => {
+  const { record } = await seedCommission();
+  const [row] = await db.insert(commissions).values(record).returning();
+  if (!row) throw new Error("insert returned nothing");
+  await expect(
+    db
+      .update(commissions)
+      .set({ grossMinor: 80000, netMinor: 65648 })
+      .where(eq(commissions.id, row.id))
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/add an adjustment/));
+  await expect(
+    db.update(commissions).set({ rateBps: 1300 }).where(eq(commissions.id, row.id)).execute(),
+  ).rejects.toMatchObject(rejectedBy(/add an adjustment/));
+  await db
+    .update(commissions)
+    .set({ status: "received", receivedOn: "2026-12-01", version: 2 })
+    .where(eq(commissions.id, row.id));
+});
+
+test("commission adjustments are append-only and must add up", async () => {
+  const { record, staff } = await seedCommission();
+  const [row] = await db.insert(commissions).values(record).returning();
+  if (!row) throw new Error("insert returned nothing");
+  const adjustment = {
+    commissionId: row.id,
+    grossDeltaMinor: -5000,
+    hostDeltaMinor: -1000,
+    netDeltaMinor: -4000,
+    currency: "USD",
+    reason: "Supplier promotion reduced commission",
+    actorUserId: staff.id,
+  };
+  const [saved] = await db.insert(commissionAdjustments).values(adjustment).returning();
+  if (!saved) throw new Error("insert returned nothing");
+  await expect(
+    db
+      .update(commissionAdjustments)
+      .set({ reason: "changed" })
+      .where(eq(commissionAdjustments.id, saved.id))
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/append-only/));
+  await expect(
+    db.delete(commissionAdjustments).where(eq(commissionAdjustments.id, saved.id)).execute(),
+  ).rejects.toMatchObject(rejectedBy(/append-only/));
+  await expect(
+    db
+      .insert(commissionAdjustments)
+      .values({ ...adjustment, netDeltaMinor: -3000 })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/commission_adjustments_net_matches/));
+  await expect(
+    db
+      .insert(commissionAdjustments)
+      .values({ ...adjustment, grossDeltaMinor: 0, hostDeltaMinor: 0, netDeltaMinor: 0 })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/commission_adjustments_gross_not_zero/));
 });
