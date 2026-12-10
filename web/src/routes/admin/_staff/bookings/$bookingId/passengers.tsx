@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArchiveIcon, LockIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
+import { ArchiveIcon, LockIcon, PlusIcon, UsersIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { BackLink } from "@/components/back-link";
 import { ConflictNotice, plainValue } from "@/components/conflict-notice";
@@ -21,7 +21,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { FieldGroup } from "@/components/ui/field";
 import {
   Sheet,
@@ -114,7 +120,7 @@ function PassengersPage() {
       </Alert>
       <Card className="gap-0 py-0">
         <PassengersArea booking={booking.data} />
-        {!archived && <AddPassengerForm bookingId={booking.data.id} />}
+        {!archived && <AddPassengerArea booking={booking.data} />}
       </Card>
     </>
   );
@@ -136,6 +142,9 @@ function PassengersArea({ booking }: { booking: BookingDto }) {
     return (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <UsersIcon />
+          </EmptyMedia>
           <EmptyTitle>No passengers yet</EmptyTitle>
           <EmptyDescription>
             Add each traveller with their name exactly as it appears on their passport.
@@ -148,28 +157,9 @@ function PassengersArea({ booking }: { booking: BookingDto }) {
   const editable = !booking.archivedAt;
   return (
     <>
-      <div className="flex flex-col gap-4 px-6 pt-5">
-        <p className="text-muted-foreground tabular-nums">
-          {rows.length} of {booking.passengerCount} added
-        </p>
-        {rows.length > booking.passengerCount && (
-          <Alert variant="warning">
-            <TriangleAlertIcon />
-            <AlertTitle>More passengers than the booking's count</AlertTitle>
-            <AlertDescription>
-              The booking is for {booking.passengerCount}. If more people are travelling,{" "}
-              <Link
-                to="/admin/bookings/$bookingId/edit"
-                params={{ bookingId: booking.id }}
-                className="underline underline-offset-4"
-              >
-                Edit booking
-              </Link>{" "}
-              to update the count.
-            </AlertDescription>
-          </Alert>
-        )}
-      </div>
+      <p className="px-6 pt-5 text-muted-foreground tabular-nums">
+        {rows.length} of {booking.passengerCount} added
+      </p>
       <Table>
         <TableHeader>
           <TableRow>
@@ -207,6 +197,34 @@ function PassengersArea({ booking }: { booking: BookingDto }) {
   );
 }
 
+// The API refuses a passenger past the booking's count, so a full booking shows how to make room
+// instead of a form that can only fail. Until the list loads, the form shows; the API still checks.
+function AddPassengerArea({ booking }: { booking: BookingDto }) {
+  const list = useQuery(passengersQuery(booking.id));
+  const full = list.data !== undefined && list.data.length >= booking.passengerCount;
+  if (!full) return <AddPassengerForm bookingId={booking.id} />;
+  return (
+    <div className="border-t px-6 py-5">
+      <Alert>
+        <UsersIcon />
+        <AlertTitle>This booking is full</AlertTitle>
+        <AlertDescription>
+          It is for {booking.passengerCount}{" "}
+          {booking.passengerCount === 1 ? "passenger" : "passengers"}. To add someone,{" "}
+          <Link
+            to="/admin/bookings/$bookingId/edit"
+            params={{ bookingId: booking.id }}
+            className="underline underline-offset-4"
+          >
+            edit the booking
+          </Link>{" "}
+          and raise the count, or remove a passenger.
+        </AlertDescription>
+      </Alert>
+    </div>
+  );
+}
+
 function AddPassengerForm({ bookingId }: { bookingId: string }) {
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
@@ -222,6 +240,12 @@ function AddPassengerForm({ bookingId }: { bookingId: string }) {
       await refreshBookings(queryClient);
       formRef.current?.reset();
       toast.add({ type: "success", title: "Passenger added." });
+    },
+    // Someone else filled the last place: reload the list so the full notice replaces the form.
+    onError: async (error) => {
+      if (error instanceof ApiError && error.code === "BOOKING_FULL") {
+        await refreshBookings(queryClient);
+      }
     },
   });
   useFocusFirstInvalid(formRef, mutation.error);

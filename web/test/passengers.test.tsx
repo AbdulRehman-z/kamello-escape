@@ -126,14 +126,39 @@ test("removing a passenger asks first", async () => {
   await waitFor(() => expect(api?.requests.some((r) => r.method === "DELETE")).toBe(true));
 });
 
-test("more passengers than the booking's count is pointed out", async () => {
-  api = fakeApi(fakes({ passengerCount: 1 }));
+test("a full booking shows how to make room instead of the add form", async () => {
+  api = fakeApi(fakes({ passengerCount: 2 }));
   renderApp("/admin/bookings/b1/passengers");
-  expect(await screen.findByText("2 of 1 added")).toBeDefined();
-  expect(screen.getByText("More passengers than the booking's count")).toBeDefined();
-  expect(screen.getByRole("link", { name: "Edit booking" }).getAttribute("href")).toBe(
+  expect(await screen.findByText("This booking is full")).toBeDefined();
+  expect(screen.getByText(/It is for 2 passengers/)).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Add passenger" })).toBeNull();
+  expect(screen.getByRole("link", { name: "edit the booking" }).getAttribute("href")).toBe(
     "/admin/bookings/b1/edit",
   );
+});
+
+test("when someone else fills the last place, the refusal shows and the form gives way", async () => {
+  let passengers = [passengerRecord()];
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/bookings/b1": () => json({ data: bookingRecord({ passengerCount: 2 }) }),
+    "GET /api/v1/bookings/b1/passengers": () => json({ data: passengers }),
+    "POST /api/v1/bookings/b1/passengers": () => {
+      passengers = [passengerRecord(), jason];
+      return apiError(
+        409,
+        "BOOKING_FULL",
+        "This booking is for 2 passengers. Edit the booking to add more.",
+      );
+    },
+  });
+  renderApp("/admin/bookings/b1/passengers");
+  fireEvent.change(await screen.findByLabelText("Full name as on passport"), {
+    target: { value: "Aaliyah Rolle" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add passenger" }));
+  expect(await screen.findByText("This booking is full")).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Add passenger" })).toBeNull();
 });
 
 test("an archived booking's passengers can be read but not changed", async () => {

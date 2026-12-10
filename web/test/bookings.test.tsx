@@ -18,6 +18,11 @@ afterEach(() => api?.restore());
 const session = { "GET /api/v1/auth/session": signedInAs(staffUser) };
 const fill = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+// The client picker lists nothing until staff search.
+const findClient = async (text: string, name: RegExp) => {
+  fireEvent.change(await screen.findByLabelText("Client"), { target: { value: text } });
+  return screen.findByRole("radio", { name });
+};
 
 test("the list shows each booking with its reference, dates and total", async () => {
   api = fakeApi({
@@ -81,7 +86,7 @@ test("create: pick a client, fill the trip, and the total is sent in cents", asy
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });
   const { router } = renderApp("/admin/bookings/new");
-  fireEvent.click(await screen.findByRole("radio", { name: /Marcus Pinder/ }));
+  fireEvent.click(await findClient("marcus", /Marcus Pinder/));
   fill("Trip title", "Western Caribbean cruise");
   fill("Destination", "Cozumel & Roatán");
   fireEvent.click(screen.getByRole("radio", { name: "Cruise" }));
@@ -112,7 +117,7 @@ test("create: a total that is not an amount is caught before sending", async () 
     "GET /api/v1/clients": () => json(listOf([clientRecord()])),
   });
   renderApp("/admin/bookings/new");
-  await screen.findByRole("radio", { name: /Marcus Pinder/ });
+  await findClient("marcus", /Marcus Pinder/);
   fill("Booking total", "4,98");
   fill("Passengers", "2");
   fireEvent.click(screen.getByRole("button", { name: "Save as draft" }));
@@ -126,7 +131,7 @@ test("create: an empty form lists every missing field at once, without a request
     "GET /api/v1/clients": () => json(listOf([clientRecord()])),
   });
   renderApp("/admin/bookings/new");
-  await screen.findByRole("radio", { name: /Marcus Pinder/ });
+  await findClient("marcus", /Marcus Pinder/);
   fireEvent.click(screen.getByRole("button", { name: "Create booking" }));
   for (const message of [
     "Choose a client.",
@@ -155,10 +160,24 @@ test("create: an empty form lists every missing field at once, without a request
   expect(description(screen.getByLabelText("Trip title"))).toContain("Enter the trip title.");
 });
 
+test("create: no clients are listed until staff search, then only matches", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/clients": () => json(listOf([clientRecord()])),
+  });
+  renderApp("/admin/bookings/new");
+  expect(await screen.findByText("Type a name or email to find the client.")).toBeDefined();
+  expect(screen.queryAllByRole("radio", { name: /Marcus/ })).toHaveLength(0);
+  expect(api.requests.some((r) => r.path === "/api/v1/clients")).toBe(false);
+  await findClient("pinder", /Marcus Pinder/);
+  const search = api.requests.find((r) => r.path === "/api/v1/clients");
+  expect(search?.query.get("q")).toBe("pinder");
+});
+
 test("create: the date calendar opens on today and the arrow keys move between days", async () => {
   api = fakeApi({ ...session, "GET /api/v1/clients": () => json(listOf([])) });
   renderApp("/admin/bookings/new");
-  await screen.findByText("No active clients match");
+  await screen.findByText("Type a name or email to find the client.");
   fireEvent.click(screen.getByLabelText("Start date"));
   await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^Today/));
   const today = document.activeElement;
@@ -171,7 +190,7 @@ test("create: the date calendar opens on today and the arrow keys move between d
 test("create: the end date calendar starts at the start date", async () => {
   api = fakeApi({ ...session, "GET /api/v1/clients": () => json(listOf([])) });
   renderApp("/admin/bookings/new");
-  await screen.findByText("No active clients match");
+  await screen.findByText("Type a name or email to find the client.");
   await pickDate("Start date", "2027-03-14");
   fireEvent.click(screen.getByLabelText("End date"));
   const day = (name: RegExp) => screen.getByRole("button", { name });
@@ -182,7 +201,7 @@ test("create: the end date calendar starts at the start date", async () => {
 test("create: moving the start date past the end date is flagged at once", async () => {
   api = fakeApi({ ...session, "GET /api/v1/clients": () => json(listOf([])) });
   renderApp("/admin/bookings/new");
-  await screen.findByText("No active clients match");
+  await screen.findByText("Type a name or email to find the client.");
   await pickDate("End date", "2027-03-01");
   await pickDate("Start date", "2027-03-14");
   expect(await screen.findByText("End date can't be before the start date.")).toBeDefined();

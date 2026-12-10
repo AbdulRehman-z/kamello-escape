@@ -1,4 +1,17 @@
-import { and, desc, eq, gte, ilike, isNotNull, isNull, lte, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { writeAudit } from "../audit";
@@ -12,6 +25,7 @@ import {
   bookingType,
   clients,
   MAX_MINOR,
+  passengers,
   users,
 } from "../db/schema";
 import { AppError, versionConflict } from "../http/errors";
@@ -98,6 +112,13 @@ const reasonRequired = () =>
     reason: ["Give a reason for changing the total. It is kept with the booking's history."],
   });
 
+const passengerCountBelowList = (added: number) =>
+  new AppError(422, "VALIDATION_FAILED", "Some fields need attention.", {
+    passengerCount: [
+      `${added} ${added === 1 ? "passenger is" : "passengers are"} already added. Remove passengers before lowering the count below that.`,
+    ],
+  });
+
 export const bookingRoutes = new Hono<StaffEnv>()
   .use(requireStaff())
   .get("/", validate("query", listParams), async (c) => {
@@ -171,6 +192,16 @@ export const bookingRoutes = new Hono<StaffEnv>()
         .where(and(eq(bookings.id, id), eq(bookings.version, version)))
         .returning({ totalMinor: bookings.totalMinor });
       if (!updated) throw versionConflict();
+      // Counted after the update: the update locks the booking row, so a passenger added at the
+      // same moment is either already counted here or waits and then meets the new cap.
+      if (changes.passengerCount !== undefined) {
+        const [added] = await tx
+          .select({ total: count() })
+          .from(passengers)
+          .where(eq(passengers.bookingId, id));
+        const total = added?.total ?? 0;
+        if (changes.passengerCount < total) throw passengerCountBelowList(total);
+      }
 
       if (needsAdjustment && reason) {
         await tx.insert(bookingAdjustments).values({

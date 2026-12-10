@@ -1,6 +1,6 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Building2Icon } from "lucide-react";
+import { Building2Icon, SearchXIcon } from "lucide-react";
 import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
@@ -170,6 +170,9 @@ function SuppliersTableArea({ query, filtered, onClearFilters }: TableAreaProps)
     return (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <SearchXIcon />
+          </EmptyMedia>
           <EmptyTitle>No suppliers match</EmptyTitle>
           <EmptyDescription>Try another search, or clear the filters.</EmptyDescription>
         </EmptyHeader>

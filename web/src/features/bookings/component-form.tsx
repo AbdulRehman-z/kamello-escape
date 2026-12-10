@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { DatePicker } from "@/components/date-picker";
 import { FormAlert } from "@/components/form-alert";
 import { RadioChoices } from "@/components/radio-choices";
+import { SearchPicker } from "@/components/search-picker";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -27,7 +28,8 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { activeSuppliersQuery } from "@/features/suppliers/queries";
+import { supplierCategoryLabel } from "@/features/suppliers/labels";
+import { type SupplierCategory, supplierOptionsQuery } from "@/features/suppliers/queries";
 import {
   ApiError,
   client,
@@ -38,15 +40,27 @@ import {
 } from "@/lib/api";
 import { readText, useFocusFirstInvalid } from "@/lib/form";
 import { parseMoney, toMoneyInput } from "@/lib/money";
+import { CostWarning, sumCosts } from "./cost-warning";
 import {
+  type ComponentType,
   componentStatuses,
   componentStatusLabel,
   componentTypeLabel,
   componentTypes,
 } from "./labels";
-import { type BookingDto, type ComponentDto, refreshBookings } from "./queries";
+import { type BookingDto, type ComponentDto, componentsQuery, refreshBookings } from "./queries";
 
 const typeOptions = componentTypes.map((value) => ({ value, label: componentTypeLabel[value] }));
+// Picking a supplier preselects the type its category usually means. Staff can still change it.
+// Tour operators, host agencies and "other" sell many kinds of service, so they choose nothing.
+const typeForCategory: Partial<Record<SupplierCategory, ComponentType>> = {
+  airline: "flight",
+  cruise_line: "cruise",
+  hotel: "hotel",
+  resort: "hotel",
+  transport: "transport",
+};
+
 const statusItems = componentStatuses.map((value) => ({
   label: componentStatusLabel(value),
   value,
@@ -90,21 +104,19 @@ export function ComponentForm({ booking, component }: ComponentFormProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
-  const suppliers = useQuery(activeSuppliersQuery);
   const [startDate, setStartDate] = useState(component?.startDate ?? booking.startDate);
   const [endDate, setEndDate] = useState(component?.endDate ?? "");
-
-  // A component may keep a supplier that was archived after it was added.
-  const supplierOptions = [
-    ...(component && !suppliers.data?.some((s) => s.id === component.supplier.id)
-      ? [component.supplier]
-      : []),
-    ...(suppliers.data ?? []),
-  ];
-  const supplierItems = [
-    { label: suppliers.isPending ? "Loading suppliers…" : "Choose a supplier", value: null },
-    ...supplierOptions.map((supplier) => ({ label: supplier.name, value: supplier.id })),
-  ];
+  const [type, setType] = useState<ComponentType | null>(component?.type ?? null);
+  const [costText, setCostText] = useState(
+    component && component.costMinor !== null ? toMoneyInput(component.costMinor) : "",
+  );
+  // The other components' costs plus this one, for the warning. Until the list loads, or while
+  // the cost isn't an amount yet, there is nothing to warn about.
+  const others = useQuery(componentsQuery(booking.id));
+  const thisCost = parseMoney(costText) ?? 0;
+  const costAfterSave = others.data
+    ? sumCosts(others.data.filter((row) => row.id !== component?.id)) + thisCost
+    : 0;
 
   const mutation = useMutation({
     mutationFn: async (form: FormData) => {
@@ -165,54 +177,45 @@ export function ComponentForm({ booking, component }: ComponentFormProps) {
           ) : (
             <FormAlert error={mutation.error} />
           )}
-          {suppliers.isError && (
-            <Alert variant="destructive">
-              <CircleAlertIcon />
-              <AlertTitle>Suppliers didn't load. Reload the page to try again.</AlertTitle>
-            </Alert>
-          )}
           <FieldGroup className="grid gap-x-6 gap-y-5 md:grid-cols-2">
-            <Field data-invalid={Boolean(errors.supplierId)}>
-              <FieldLabel htmlFor="supplierId">Supplier</FieldLabel>
-              <Select
-                name="supplierId"
-                items={supplierItems}
-                defaultValue={component?.supplier.id ?? null}
-              >
-                <SelectTrigger
-                  id="supplierId"
-                  className="w-full"
-                  aria-invalid={Boolean(errors.supplierId)}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {supplierItems.map((item) => (
-                      <SelectItem key={item.value ?? "none"} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              {errors.supplierId ? (
-                <FieldError>{errors.supplierId}</FieldError>
-              ) : (
-                <FieldDescription>
-                  Not listed?{" "}
-                  <Link to="/admin/suppliers" className="underline underline-offset-4">
-                    Add it under Suppliers
-                  </Link>
-                  .
-                </FieldDescription>
-              )}
-            </Field>
+            <SearchPicker
+              name="supplierId"
+              label="Supplier"
+              placeholder="Search supplier name"
+              hint="Type a supplier's name to find it."
+              loadErrorText="Suppliers didn't load."
+              noMatches={
+                <>
+                  <p className="font-medium text-foreground">No active suppliers match</p>
+                  <p>
+                    Check the spelling, or{" "}
+                    <Link to="/admin/suppliers" className="underline underline-offset-4">
+                      add it under Suppliers
+                    </Link>
+                    .
+                  </p>
+                </>
+              }
+              search={supplierOptionsQuery}
+              renderOption={(option) => ({
+                title: option.name,
+                detail: supplierCategoryLabel[option.category],
+              })}
+              // A component may keep a supplier that was archived after it was added.
+              initial={component?.supplier}
+              onPick={(option) => {
+                const suggested = typeForCategory[option.category];
+                if (suggested) setType(suggested);
+              }}
+              error={errors.supplierId}
+              className="md:col-span-2"
+            />
             <RadioChoices
               legend="Type"
               name="type"
               options={typeOptions}
-              defaultValue={component?.type}
+              value={type}
+              onChange={setType}
               error={errors.type}
               className="md:col-span-2"
             />
@@ -234,7 +237,7 @@ export function ComponentForm({ booking, component }: ComponentFormProps) {
               )}
             </Field>
             <Field data-invalid={Boolean(errors.reference)}>
-              <FieldLabel htmlFor="reference">Supplier reference</FieldLabel>
+              <FieldLabel htmlFor="reference">Confirmation number</FieldLabel>
               <Input
                 id="reference"
                 name="reference"
@@ -246,7 +249,9 @@ export function ComponentForm({ booking, component }: ComponentFormProps) {
               {errors.reference ? (
                 <FieldError>{errors.reference}</FieldError>
               ) : (
-                <FieldDescription>The confirmation number the supplier gave you.</FieldDescription>
+                <FieldDescription>
+                  From the supplier's confirmation email, like an airline PNR.
+                </FieldDescription>
               )}
             </Field>
             <Field data-invalid={Boolean(errors.status)}>
@@ -315,11 +320,8 @@ export function ComponentForm({ booking, component }: ComponentFormProps) {
                   name="cost"
                   inputMode="decimal"
                   autoComplete="off"
-                  defaultValue={
-                    component && component.costMinor !== null
-                      ? toMoneyInput(component.costMinor)
-                      : ""
-                  }
+                  value={costText}
+                  onChange={(event) => setCostText(event.target.value)}
                   aria-invalid={Boolean(errors.costMinor)}
                 />
               </InputGroup>
@@ -330,6 +332,11 @@ export function ComponentForm({ booking, component }: ComponentFormProps) {
               )}
             </Field>
           </FieldGroup>
+          <CostWarning
+            costMinor={costAfterSave}
+            totalMinor={booking.totalMinor}
+            currency={booking.currency}
+          />
         </CardContent>
         <CardFooter className="justify-end gap-2 border-t">
           <Link

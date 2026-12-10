@@ -1,6 +1,6 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { LuggageIcon, PlusIcon } from "lucide-react";
+import { LuggageIcon, PlusIcon, SearchXIcon } from "lucide-react";
 import { z } from "zod";
 import { DatePicker } from "@/components/date-picker";
 import { PageHeader } from "@/components/page-header";
@@ -220,6 +220,9 @@ function BookingsTableArea({ query, filtered, onClearFilters }: TableAreaProps) 
     return (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <SearchXIcon />
+          </EmptyMedia>
           <EmptyTitle>No bookings match</EmptyTitle>
           <EmptyDescription>Try another search, or clear the filters.</EmptyDescription>
         </EmptyHeader>

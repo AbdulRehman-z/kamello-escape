@@ -90,6 +90,8 @@ const listParams = listQuery.extend({
   category: z.enum(supplierCategory.enumValues).optional(),
 });
 
+const optionsParams = z.object({ q: z.string().trim().min(1).max(200) });
+
 export const supplierRoutes = new Hono<StaffEnv>()
   .use(requireStaff())
   .get("/", validate("query", listParams), async (c) => {
@@ -123,6 +125,17 @@ export const supplierRoutes = new Hono<StaffEnv>()
       data: rows.map(toSupplierDto),
       meta: pageMeta(page, limit, totalRow?.total ?? 0),
     });
+  })
+  // A18's supplier search. Only what the picker shows, and only suppliers a new component may use.
+  .get("/options", validate("query", optionsParams), async (c) => {
+    const { q } = c.req.valid("query");
+    const rows = await db
+      .select({ id: suppliers.id, name: suppliers.name, category: suppliers.category })
+      .from(suppliers)
+      .where(and(eq(suppliers.status, "active"), ilike(suppliers.name, likePattern(q))))
+      .orderBy(asc(suppliers.name), asc(suppliers.id))
+      .limit(8);
+    return c.json({ data: rows });
   })
   .post("/", validate("json", createBody), async (c) => {
     const body = c.req.valid("json");

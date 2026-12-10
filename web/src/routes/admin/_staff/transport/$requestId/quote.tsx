@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { InfoIcon } from "lucide-react";
+import { InfoIcon, SearchXIcon } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState } from "@/components/query-states";
@@ -12,6 +12,7 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,6 +57,9 @@ function QuotePage() {
             notFound={
               <Empty>
                 <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <SearchXIcon />
+                  </EmptyMedia>
                   <EmptyTitle>We couldn't find this request</EmptyTitle>
                   <EmptyDescription>Go back to the list and pick another one.</EmptyDescription>
                 </EmptyHeader>

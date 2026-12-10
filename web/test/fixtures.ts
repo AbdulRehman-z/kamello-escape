@@ -81,7 +81,7 @@ export function componentRecord(overrides: Record<string, unknown> = {}) {
   return {
     id: "k1",
     bookingId: "b1",
-    supplier: { id: "s1", name: "Coral Line Cruises" },
+    supplier: { id: "s1", name: "Coral Line Cruises", category: "cruise_line" },
     type: "cruise",
     details: "Coral Serenade, 7 nights, balcony cabin 8142",
     reference: "CL-77812",
