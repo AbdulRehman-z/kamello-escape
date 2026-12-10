@@ -119,3 +119,22 @@ export async function documentLink(id: string, disposition: "inline" | "attachme
   );
   return res.data.url;
 }
+
+export type BookingOption = { id: string; reference: string; title: string; clientName: string };
+
+// Commission forms' booking search: up to 8 open bookings matching the search, newest first.
+// Only the fields the picker shows are kept.
+export const bookingOptionsQuery = (q: string) =>
+  queryOptions({
+    queryKey: ["bookings", "options", q],
+    queryFn: async (): Promise<BookingOption[]> => {
+      const page = await readJson(client.bookings.$get({ query: { q, limit: "8" } }));
+      return page.data.map(({ id, reference, title, client }) => ({
+        id,
+        reference,
+        title,
+        clientName: client.name,
+      }));
+    },
+    placeholderData: keepPreviousData,
+  });

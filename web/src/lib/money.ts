@@ -32,3 +32,23 @@ export function formatMoneyChange(minor: number, currency: string) {
 export function toMoneyInput(minor: number) {
   return `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, "0")}`;
 }
+
+// A typed change, like "-120.00", "−50" or "+45.5". Keeps the sign; null when the rest is not
+// an amount.
+export function parseMoneyChange(text: string): number | null {
+  const trimmed = text.trim();
+  const amount = parseMoney(trimmed.replace(/^[-−+]/, ""));
+  if (amount === null) return null;
+  return /^[-−]/.test(trimmed) ? 0 - amount : amount;
+}
+
+const compactDollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+// 3260000 becomes "$32.6K", for chart labels and figure cards. Display only: the division is
+// never stored, and every chart has the exact amounts beside it.
+export const formatMoneyCompact = (minor: number) => compactDollars.format(minor / 100);

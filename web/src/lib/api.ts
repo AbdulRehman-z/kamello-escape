@@ -74,6 +74,22 @@ export async function expectOk(
   if (!res.ok) throw await toApiError(res);
 }
 
+// For endpoints that answer with a file, like the commission CSV.
+export async function readFile(
+  request: Promise<{
+    ok: boolean;
+    status: number;
+    json(): Promise<unknown>;
+    blob(): Promise<Blob>;
+  }>,
+): Promise<Blob> {
+  const res = await request.catch(() => {
+    throw networkError();
+  });
+  if (!res.ok) throw await toApiError(res);
+  return res.blob();
+}
+
 // Better Auth's endpoints are not part of the typed client. They take JSON and answer JSON.
 export function postJson(path: string, body: unknown) {
   return expectOk(

@@ -201,3 +201,68 @@ export function transportQuoteRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+// A commission rule as GET /api/v1/commission-rules returns it: Coral Line Cruises, 12% with a
+// 20% host share to Horizon.
+export function commissionRuleRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "rule1",
+    level: "supplier" as "default" | "supplier" | "booking",
+    supplier: { id: "s1", name: "Coral Line Cruises" } as { id: string; name: string } | null,
+    booking: null as { id: string; reference: string } | null,
+    terms: {
+      commissionType: "percentage" as "percentage" | "fixed",
+      rateBps: 1200 as number | null,
+      fixedMinor: null as number | null,
+      hostShareType: "percentage" as "percentage" | "fixed",
+      hostShareBps: 2000 as number | null,
+      hostShareMinor: null as number | null,
+    },
+    hostAgency: { id: "h1", name: "Horizon Travel Network" } as { id: string; name: string } | null,
+    currency: "USD",
+    updatedAt: "2026-12-10T14:00:00.000Z",
+    version: 1,
+    ...overrides,
+  };
+}
+
+// A commission record as GET /api/v1/commissions lists it: design p.36's $5,980.00 at 12%.
+export function commissionListRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "cm1",
+    booking: {
+      id: "b1",
+      reference: "BK-1048",
+      type: "cruise",
+      createdAt: "2026-12-07T14:00:00.000Z",
+    },
+    client: { id: "c1", name: "Tamika Rolle" },
+    supplier: { id: "s1", name: "Coral Line Cruises" },
+    terms: commissionRuleRecord().terms,
+    hostAgency: { id: "h1", name: "Horizon Travel Network" },
+    baseMinor: 598000,
+    grossMinor: 71760,
+    hostMinor: 14352,
+    netMinor: 57408,
+    currency: "USD",
+    status: "pending",
+    expectedOn: "2027-04-05",
+    receivedOn: null,
+    paymentReference: null,
+    adjustmentCount: 0,
+    version: 1,
+    ...overrides,
+  };
+}
+
+// GET /api/v1/commissions/:id: the list record plus its original values and adjustments.
+export function commissionDetailRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    ...commissionListRecord(),
+    ruleId: "rule1",
+    original: { grossMinor: 71760, hostMinor: 14352, netMinor: 57408 },
+    adjustments: [] as object[],
+    createdAt: "2026-12-08T15:00:00.000Z",
+    ...overrides,
+  };
+}
