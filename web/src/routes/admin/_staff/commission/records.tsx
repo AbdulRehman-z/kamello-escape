@@ -47,13 +47,14 @@ import {
   type CommissionListItem,
   commissionListQuery,
 } from "@/features/commission/queries";
+import { RecordSheet } from "@/features/commission/record-sheet";
 import { isGone } from "@/lib/api";
 import { formatCalendarDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 
 const statusFilters = ["all", "pending", "received"] as const;
 
-// A27 Commission transactions (design p.37). ?record=<id> opens a record's sheet (Task 10).
+// A27 Commission transactions (design p.37). ?record=<id> opens a record's sheet.
 export const Route = createFileRoute("/admin/_staff/commission/records")({
   validateSearch: z.object({
     page: z.number().int().min(1).catch(1).default(1),
@@ -172,6 +173,12 @@ function CommissionRecordsPage() {
           />
         )}
       </Card>
+      <RecordSheet
+        recordId={search.record}
+        onClose={() =>
+          navigate({ search: (previous) => ({ ...previous, record: undefined }), replace: true })
+        }
+      />
     </>
   );
 }

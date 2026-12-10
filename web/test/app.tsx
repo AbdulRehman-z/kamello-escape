@@ -75,7 +75,8 @@ export function renderApp(path: string) {
 
 // Opens the date picker labelled `label` and chooses `date` ("2027-03-14") from its calendar.
 export async function pickDate(label: string, date: string) {
-  fireEvent.click(screen.getByLabelText(label));
+  const trigger = screen.getByLabelText(label);
+  fireEvent.click(trigger);
   const [year, month, day] = date.split("-");
   fireEvent.change(await screen.findByRole("combobox", { name: "Choose the Year" }), {
     target: { value: String(Number(year)) },
@@ -87,5 +88,8 @@ export async function pickDate(label: string, date: string) {
   const dayLabel = new RegExp(`${monthName} ${Number(day)}(st|nd|rd|th), ${year}`);
   fireEvent.click(screen.getByRole("button", { name: dayLabel }));
   // Choosing a day closes the calendar; wait so the next picker's calendar is the only one.
-  await waitFor(() => expect(screen.queryAllByRole("dialog").length).toBe(0));
+  // Watch this picker's own button: the picker may sit inside a sheet, and a toast is a dialog
+  // too, so counting dialogs would not tell. Compare strings, because a failed check on an
+  // element makes the test runner print the whole element on every retry.
+  await waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("false"));
 }

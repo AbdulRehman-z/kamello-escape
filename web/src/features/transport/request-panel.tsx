@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SearchXIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import { DetailList, DetailSection } from "@/components/detail-list";
 import { ErrorState } from "@/components/query-states";
 import {
   AlertDialog,
@@ -107,28 +108,6 @@ function PanelBody({ requestId, onClose }: { requestId: string; onClose: () => v
   return <RequestDetails request={query.data} />;
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function Details({ rows }: { rows: [string, ReactNode][] }) {
-  return (
-    <dl className="grid grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
-      {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="break-words text-pretty">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 function RequestDetails({ request }: { request: TransportRequestDetail }) {
   const roundTrip = request.transferType === "round_trip";
   const { arrival, departure, quote } = request;
@@ -144,8 +123,8 @@ function RequestDetails({ request }: { request: TransportRequestDetail }) {
         </SheetDescription>
       </SheetHeader>
       <div className="flex flex-col gap-6 px-4 pb-4">
-        <Section title="Guest">
-          <Details
+        <DetailSection title="Guest">
+          <DetailList
             rows={[
               ["Name", request.guestName],
               [
@@ -162,10 +141,10 @@ function RequestDetails({ request }: { request: TransportRequestDetail }) {
               ["Received", formatDateTime(request.createdAt)],
             ]}
           />
-        </Section>
+        </DetailSection>
         {arrival && (
-          <Section title="Arrival">
-            <Details
+          <DetailSection title="Arrival">
+            <DetailList
               rows={[
                 ["Flight", arrival.flight],
                 ["Date", formatCalendarDate(arrival.date)],
@@ -174,11 +153,11 @@ function RequestDetails({ request }: { request: TransportRequestDetail }) {
                 ["Drop-off", request.dropoff],
               ]}
             />
-          </Section>
+          </DetailSection>
         )}
         {departure && (
-          <Section title={roundTrip ? "Return" : "Departure"}>
-            <Details
+          <DetailSection title={roundTrip ? "Return" : "Departure"}>
+            <DetailList
               rows={[
                 ["Flight", departure.flight],
                 ["Date", formatCalendarDate(departure.date)],
@@ -188,10 +167,10 @@ function RequestDetails({ request }: { request: TransportRequestDetail }) {
                 ["Drop-off", roundTrip ? request.pickup : request.dropoff],
               ]}
             />
-          </Section>
+          </DetailSection>
         )}
-        <Section title="Party">
-          <Details
+        <DetailSection title="Party">
+          <DetailList
             rows={[
               ["Passengers", String(request.passengers)],
               ["Bags", request.bags === null ? "Not given" : String(request.bags)],
@@ -203,10 +182,10 @@ function RequestDetails({ request }: { request: TransportRequestDetail }) {
               ],
             ]}
           />
-        </Section>
+        </DetailSection>
         {quote && (
-          <Section title="Quote">
-            <Details
+          <DetailSection title="Quote">
+            <DetailList
               rows={[
                 ["Status", <QuoteStatusBadge key="status" value={quote.status} />],
                 ["Client charge", formatMoney(quote.chargeMinor, quote.currency)],
@@ -214,7 +193,7 @@ function RequestDetails({ request }: { request: TransportRequestDetail }) {
                 ["Sent", quote.sentAt ? formatDateTime(quote.sentAt) : "Not sent"],
               ]}
             />
-          </Section>
+          </DetailSection>
         )}
       </div>
       <SheetFooter className="flex-row flex-wrap justify-end gap-2 border-t">
