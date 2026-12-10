@@ -4,5 +4,23 @@ export const AGENCY_TIME_ZONE = "America/Nassau";
 // en-CA formats dates as YYYY-MM-DD.
 const nassauDate = new Intl.DateTimeFormat("en-CA", { timeZone: AGENCY_TIME_ZONE });
 
+// The Nassau calendar date of a moment, like "2026-12-09".
+export const nassauDateOf = (moment: Date) => nassauDate.format(moment);
+
 // Today's date in Nassau, like "2026-12-09".
-export const todayInNassau = (now = new Date()) => nassauDate.format(now);
+export const todayInNassau = (now = new Date()) => nassauDateOf(now);
+
+// Calendar dates have no time zone; count them in UTC so no day is lost to a clock change.
+const utcDay = (date: string) => new Date(`${date}T00:00:00Z`);
+const DAY_MS = 86_400_000;
+
+// The calendar date `days` after `date`: "2026-12-31" plus 1 is "2027-01-01". Negative goes back.
+export function addDays(date: string, days: number) {
+  const day = utcDay(date);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+// Whole days from `from` to `to`: 0 for the same day.
+export const daysBetween = (from: string, to: string) =>
+  Math.round((utcDay(to).getTime() - utcDay(from).getTime()) / DAY_MS);

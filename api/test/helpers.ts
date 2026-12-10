@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { app } from "../src/app";
 import { createUserWithPassword } from "../src/auth/users";
-import { todayInNassau } from "../src/dates";
+import { addDays, todayInNassau } from "../src/dates";
 import { db } from "../src/db/client";
 import { type Role, transportRequests } from "../src/db/schema";
 import { env } from "../src/env";
@@ -51,11 +51,7 @@ export async function signIn(email: string, password: string) {
 }
 
 // A Nassau calendar date `days` after today, like "2026-12-12".
-export function daysFromToday(days: number) {
-  const date = new Date(`${todayInNassau()}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
+export const daysFromToday = (days: number) => addDays(todayInNassau(), days);
 
 // A valid C22 round-trip request, in the future.
 export const roundTripBody = (overrides: Record<string, unknown> = {}) => ({
