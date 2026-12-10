@@ -70,8 +70,9 @@ test("when several requests find the session gone together, sign-in still return
   api = fakeApi({
     "GET /api/v1/auth/session": signedInAs(staffUser),
     "GET /api/v1/bookings/b1": () => json({ data: bookingRecord() }),
-    // The details page's four cards load at once, and all four fail.
+    // The details page's five cards load at once, and all five fail.
     "GET /api/v1/bookings/b1/adjustments": ended,
+    "GET /api/v1/commissions": ended,
     "GET /api/v1/bookings/b1/documents": ended,
     "GET /api/v1/bookings/b1/components": ended,
     "GET /api/v1/bookings/b1/passengers": ended,

@@ -266,3 +266,48 @@ export function commissionDetailRecord(overrides: Record<string, unknown> = {}) 
     ...overrides,
   };
 }
+
+// GET /api/v1/commissions/summary for June and July 2026. Gross is up 22% on the period before.
+export function commissionSummaryRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    currency: "USD",
+    hasAnyRecords: true,
+    totals: {
+      grossMinor: 95000,
+      hostMinor: 19000,
+      netMinor: 76000,
+      netReceivedMinor: 40000,
+      netPendingMinor: 36000,
+      pendingBookings: 2,
+      recordCount: 3,
+    },
+    previous: {
+      from: "2026-04-01",
+      to: "2026-05-31",
+      totals: {
+        grossMinor: 78000,
+        hostMinor: 15600,
+        netMinor: 62400,
+        netReceivedMinor: 62400,
+        netPendingMinor: 0,
+        pendingBookings: 0,
+        recordCount: 2,
+      },
+    },
+    months: [
+      { month: "2026-06", grossMinor: 80000, hostMinor: 16000, netMinor: 64000 },
+      { month: "2026-07", grossMinor: 15000, hostMinor: 3000, netMinor: 12000 },
+    ],
+    tripTypes: [
+      { type: "cruise", netMinor: 40000 },
+      { type: "resort", netMinor: 24000 },
+      { type: "package", netMinor: 12000 },
+    ],
+    pendingBySupplier: [
+      { supplier: { id: "s2", name: "Azure Bay Resort" }, netMinor: 24000, bookings: 1 },
+      { supplier: { id: "s4", name: "Sunstate Vacations" }, netMinor: 12000, bookings: 1 },
+    ],
+    hostAgency: { id: "h1", name: "Horizon Travel Network" },
+    ...overrides,
+  };
+}

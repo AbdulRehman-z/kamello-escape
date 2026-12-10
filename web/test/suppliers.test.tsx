@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { apiError, fakeApi, json, noContent, renderApp, signedInAs, staffUser } from "./app";
-import { bookingRecord, listOf, supplierRecord } from "./fixtures";
+import { bookingRecord, commissionSummaryRecord, listOf, supplierRecord } from "./fixtures";
 
 let api: ReturnType<typeof fakeApi> | undefined;
 afterEach(() => api?.restore());
@@ -43,6 +43,8 @@ test("details show the contact and related bookings, and edits send the version"
     ...session,
     "GET /api/v1/suppliers/s1": () => json({ data: supplierRecord() }),
     "GET /api/v1/suppliers/s1/bookings": () => json(listOf([bookingRecord()])),
+    "GET /api/v1/commission-rules": () => json(listOf([])),
+    "GET /api/v1/commissions/summary": () => json({ data: commissionSummaryRecord() }),
     "PATCH /api/v1/suppliers/s1": () => json({ data: supplierRecord({ version: 2 }) }),
   });
   renderApp("/admin/suppliers/s1");
@@ -80,6 +82,8 @@ test("an edit that lost a race loads their changes and keeps what was typed", as
       });
     },
     "GET /api/v1/suppliers/s1/bookings": () => json(listOf([])),
+    "GET /api/v1/commission-rules": () => json(listOf([])),
+    "GET /api/v1/commissions/summary": () => json({ data: commissionSummaryRecord() }),
     "PATCH /api/v1/suppliers/s1": (request) =>
       (request.body as { version: number }).version === 1
         ? apiError(409, "VERSION_CONFLICT", "Someone else changed this record.")
@@ -117,6 +121,8 @@ test("archiving asks first, then offers Restore", async () => {
     "GET /api/v1/suppliers/s1": () =>
       json({ data: supplierRecord(archived ? { status: "archived", version: 2 } : {}) }),
     "GET /api/v1/suppliers/s1/bookings": () => json(listOf([])),
+    "GET /api/v1/commission-rules": () => json(listOf([])),
+    "GET /api/v1/commissions/summary": () => json({ data: commissionSummaryRecord() }),
     "POST /api/v1/suppliers/s1/archive": () => {
       archived = true;
       return noContent();

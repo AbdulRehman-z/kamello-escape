@@ -1,7 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { apiError, fakeApi, json, noContent, renderApp, signedInAs, staffUser } from "./app";
-import { bookingRecord, documentRecord } from "./fixtures";
+import { bookingRecord, documentRecord, listOf } from "./fixtures";
 
 let api: ReturnType<typeof fakeApi> | undefined;
 afterEach(() => api?.restore());
@@ -226,6 +226,7 @@ test("the booking page shows its documents and how many the client can see", asy
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/passengers": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/commissions": () => json(listOf([])),
     "GET /api/v1/bookings/b1/documents": () => json({ data: [documentRecord(), internalInvoice] }),
   });
   renderApp("/admin/bookings/b1");

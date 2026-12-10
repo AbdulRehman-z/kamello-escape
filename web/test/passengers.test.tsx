@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { apiError, fakeApi, json, noContent, renderApp, signedInAs, staffUser } from "./app";
-import { bookingRecord, passengerRecord } from "./fixtures";
+import { bookingRecord, listOf, passengerRecord } from "./fixtures";
 
 let api: ReturnType<typeof fakeApi> | undefined;
 afterEach(() => api?.restore());
@@ -173,6 +173,7 @@ test("booking details show the passengers with a link to manage them", async () 
   api = fakeApi({
     ...fakes(),
     "GET /api/v1/bookings/b1/adjustments": () => json({ data: [] }),
+    "GET /api/v1/commissions": () => json(listOf([])),
     "GET /api/v1/bookings/b1/documents": () => json({ data: [] }),
     "GET /api/v1/bookings/b1/components": () => json({ data: [] }),
   });

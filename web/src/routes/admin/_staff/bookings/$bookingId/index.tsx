@@ -18,12 +18,13 @@ import { DocumentsCard } from "@/features/bookings/documents-card";
 import { ArchivedBadge, BookingStatusBadge, bookingTypeLabel } from "@/features/bookings/labels";
 import { PassengersCard } from "@/features/bookings/passengers-card";
 import { type BookingDto, bookingQuery } from "@/features/bookings/queries";
+import { CommissionPanel } from "@/features/commission/commission-panel";
 import { isGone } from "@/lib/api";
 import { formatDateRange } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 
-// A15 Booking details. The payment plan, commission and cancellation join this page in the
-// stages that build them.
+// A15 Booking details. The payment plan (Stage 3c) and cancellation (Stage 4) join this page
+// in the stages that build them.
 export const Route = createFileRoute("/admin/_staff/bookings/$bookingId/")({
   component: BookingDetailsPage,
 });
@@ -94,6 +95,7 @@ function BookingDetailsPage() {
         </div>
         <div className="flex flex-col gap-6">
           <PassengersCard booking={booking} />
+          <CommissionPanel booking={booking} />
           <AdjustmentsCard bookingId={booking.id} />
         </div>
       </div>

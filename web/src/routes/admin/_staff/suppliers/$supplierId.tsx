@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookingsTable } from "@/features/bookings/bookings-table";
+import { SupplierCommissionCard } from "@/features/commission/supplier-commission-card";
 import { supplierCategoryLabel } from "@/features/suppliers/labels";
 import {
   SUPPLIERS_PAGE_SIZE,
@@ -22,8 +23,7 @@ import { SupplierDialog } from "@/features/suppliers/supplier-dialog";
 import { SupplierNotFound } from "@/features/suppliers/supplier-not-found";
 import { isGone } from "@/lib/api";
 
-// A23 Supplier details. Commission rules arrive in Stage 3; a payment summary only if A24 is
-// confirmed.
+// A23 Supplier details, with its commission rules. A payment summary only if A24 is confirmed.
 export const Route = createFileRoute("/admin/_staff/suppliers/$supplierId")({
   component: SupplierDetailsPage,
 });
@@ -77,7 +77,10 @@ function SupplierDetailsPage() {
       />
       {/* The six-column bookings table needs the full width until it fits beside Contact. */}
       <div className="grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <RelatedBookings supplierId={supplier.id} />
+        <div className="flex flex-col gap-6">
+          <RelatedBookings supplierId={supplier.id} />
+          <SupplierCommissionCard supplierId={supplier.id} />
+        </div>
         <div className="flex flex-col gap-6">
           <ContactCard supplier={supplier} />
           {supplier.notes && (
