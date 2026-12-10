@@ -1,9 +1,19 @@
-import { and, desc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, isNull, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { bookingArchived, fieldProblem } from "../bookings/queries";
 import { db, type Tx } from "../db/client";
-import { bookingComponents, bookings, commissionRules, suppliers } from "../db/schema";
+import {
+  bookingComponents,
+  bookings,
+  clients,
+  commissionAdjustments,
+  commissionRules,
+  commissions,
+  suppliers,
+  users,
+} from "../db/schema";
 import { AppError, notFound } from "../http/errors";
+import { likePattern } from "../http/list";
 import type { RuleTerms } from "./math";
 
 type Handle = Tx | typeof db;
@@ -134,4 +144,176 @@ export async function requireSupplierOnBooking(tx: Tx, bookingId: string, suppli
       "This supplier isn't on the booking. Choose one of the booking's suppliers.",
     );
   }
+}
+
+// Each record's adjustments added up. Joined onto records to give their current values.
+export const adjustmentTotals = db
+  .select({
+    commissionId: commissionAdjustments.commissionId,
+    gross: sql<string>`sum(${commissionAdjustments.grossDeltaMinor})`.as("gross_delta"),
+    host: sql<string>`sum(${commissionAdjustments.hostDeltaMinor})`.as("host_delta"),
+    net: sql<string>`sum(${commissionAdjustments.netDeltaMinor})`.as("net_delta"),
+    count: sql<string>`count(*)`.as("adjustment_count"),
+  })
+  .from(commissionAdjustments)
+  .groupBy(commissionAdjustments.commissionId)
+  .as("adjustment_totals");
+
+// A record's current values: what it was created with plus all its adjustments. They are worked
+// out here, never stored twice (spec, "Data model"). Postgres adds bigints up as numeric, which
+// the driver returns as text, hence mapWith(Number); every total stays an exact integer.
+export const currentGross =
+  sql<number>`(${commissions.grossMinor} + coalesce(${adjustmentTotals.gross}, 0))`.mapWith(Number);
+export const currentHost =
+  sql<number>`(${commissions.hostMinor} + coalesce(${adjustmentTotals.host}, 0))`.mapWith(Number);
+export const currentNet =
+  sql<number>`(${commissions.netMinor} + coalesce(${adjustmentTotals.net}, 0))`.mapWith(Number);
+
+// A booking's created date in Nassau. A25 months and the A25 and A27 date filters use it.
+export const bookingDate = sql`(${bookings.createdAt} AT TIME ZONE 'America/Nassau')::date`;
+
+const recordSelection = {
+  commission: commissions,
+  bookingReference: bookings.reference,
+  bookingType: bookings.type,
+  bookingCreatedAt: bookings.createdAt,
+  clientId: clients.id,
+  clientName: clients.name,
+  supplierName: suppliers.name,
+  hostAgencyName: hostAgencies.name,
+  grossMinor: currentGross,
+  hostMinor: currentHost,
+  netMinor: currentNet,
+  adjustmentCount: sql<number>`coalesce(${adjustmentTotals.count}, 0)`.mapWith(Number),
+};
+
+type RecordRow = {
+  commission: typeof commissions.$inferSelect;
+  bookingReference: string;
+  bookingType: (typeof bookings.$inferSelect)["type"];
+  bookingCreatedAt: Date;
+  clientId: string;
+  clientName: string;
+  supplierName: string;
+  hostAgencyName: string | null;
+  grossMinor: number;
+  hostMinor: number;
+  netMinor: number;
+  adjustmentCount: number;
+};
+
+export const selectRecords = (handle: Handle = db) =>
+  handle
+    .select(recordSelection)
+    .from(commissions)
+    .innerJoin(bookings, eq(bookings.id, commissions.bookingId))
+    .innerJoin(clients, eq(clients.id, bookings.clientId))
+    .innerJoin(suppliers, eq(suppliers.id, commissions.supplierId))
+    .leftJoin(hostAgencies, eq(hostAgencies.id, commissions.hostAgencyId))
+    .leftJoin(adjustmentTotals, eq(adjustmentTotals.commissionId, commissions.id))
+    .$dynamic();
+
+// Newest booking first; a booking's records by supplier name.
+export const recordOrder = [desc(bookings.createdAt), asc(suppliers.name), asc(commissions.id)];
+
+export function toRecordListItem(row: RecordRow) {
+  const { commission } = row;
+  return {
+    id: commission.id,
+    booking: {
+      id: commission.bookingId,
+      reference: row.bookingReference,
+      type: row.bookingType,
+      createdAt: row.bookingCreatedAt,
+    },
+    client: { id: row.clientId, name: row.clientName },
+    supplier: { id: commission.supplierId, name: row.supplierName },
+    terms: termsOf(commission),
+    hostAgency: named(commission.hostAgencyId, row.hostAgencyName),
+    baseMinor: commission.baseMinor,
+    grossMinor: row.grossMinor,
+    hostMinor: row.hostMinor,
+    netMinor: row.netMinor,
+    currency: commission.currency,
+    status: commission.status,
+    expectedOn: commission.expectedOn,
+    receivedOn: commission.receivedOn,
+    paymentReference: commission.paymentReference,
+    adjustmentCount: row.adjustmentCount,
+    version: commission.version,
+  };
+}
+
+export type CommissionListItem = ReturnType<typeof toRecordListItem>;
+
+// A27 record sheet: current values, the values it was created with, and every adjustment.
+export async function recordDetail(id: string) {
+  const [row] = await selectRecords().where(eq(commissions.id, id));
+  if (!row) throw notFound();
+  const adjustments = await db
+    .select({ adjustment: commissionAdjustments, actorName: users.name })
+    .from(commissionAdjustments)
+    .innerJoin(users, eq(users.id, commissionAdjustments.actorUserId))
+    .where(eq(commissionAdjustments.commissionId, id))
+    .orderBy(asc(commissionAdjustments.createdAt), asc(commissionAdjustments.id));
+  return {
+    ...toRecordListItem(row),
+    ruleId: row.commission.ruleId,
+    original: {
+      grossMinor: row.commission.grossMinor,
+      hostMinor: row.commission.hostMinor,
+      netMinor: row.commission.netMinor,
+    },
+    adjustments: adjustments.map(({ adjustment, actorName }) => ({
+      id: adjustment.id,
+      grossDeltaMinor: adjustment.grossDeltaMinor,
+      hostDeltaMinor: adjustment.hostDeltaMinor,
+      netDeltaMinor: adjustment.netDeltaMinor,
+      currency: adjustment.currency,
+      reason: adjustment.reason,
+      actorName,
+      createdAt: adjustment.createdAt,
+    })),
+    createdAt: row.commission.createdAt,
+  };
+}
+
+export type RecordFilters = {
+  q?: string;
+  status?: "pending" | "received";
+  supplierId?: string;
+  bookingId?: string;
+  from?: string;
+  to?: string;
+};
+
+// The A27 filters, shared by the list and the export so both show the same records.
+export function recordWhere(filters: RecordFilters) {
+  const conditions: SQL[] = [];
+  if (filters.q) {
+    const pattern = likePattern(filters.q);
+    const match = or(
+      ilike(bookings.reference, pattern),
+      ilike(clients.name, pattern),
+      ilike(suppliers.name, pattern),
+    );
+    if (match) conditions.push(match);
+  }
+  if (filters.status) conditions.push(eq(commissions.status, filters.status));
+  if (filters.supplierId) conditions.push(eq(commissions.supplierId, filters.supplierId));
+  if (filters.bookingId) conditions.push(eq(commissions.bookingId, filters.bookingId));
+  if (filters.from) conditions.push(sql`${bookingDate} >= ${filters.from}`);
+  if (filters.to) conditions.push(sql`${bookingDate} <= ${filters.to}`);
+  return and(...conditions);
+}
+
+export async function countRecords(where: SQL | undefined) {
+  const [row] = await db
+    .select({ total: count() })
+    .from(commissions)
+    .innerJoin(bookings, eq(bookings.id, commissions.bookingId))
+    .innerJoin(clients, eq(clients.id, bookings.clientId))
+    .innerJoin(suppliers, eq(suppliers.id, commissions.supplierId))
+    .where(where);
+  return row?.total ?? 0;
 }
