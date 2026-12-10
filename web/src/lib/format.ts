@@ -47,3 +47,12 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 export const formatTime = (time: string) => timeFormat.format(new Date(`1970-01-01T${time}:00Z`));
+
+// The 1st of the month five months before `today`'s month: "2026-12-10" gives "2026-07-01".
+// With `today` it spans six months, this one included. Date.UTC rolls a month below January
+// back into the previous year.
+export function sixMonthsStart(today: string) {
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  return new Date(Date.UTC(year, month - 6, 1)).toISOString().slice(0, 10);
+}

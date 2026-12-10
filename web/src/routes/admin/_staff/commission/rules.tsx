@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AddRuleDialog } from "@/features/commission/add-rule-dialog";
+import { CommissionNav } from "@/features/commission/commission-nav";
 import {
   appliesToText,
   hostShareText,
@@ -60,6 +61,7 @@ function CommissionRulesPage() {
         description="A default for all suppliers, a rule per supplier, and overrides for single bookings."
         actions={<AddRuleDialog onAdded={select} />}
       />
+      <CommissionNav />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <Card className="gap-0 py-0" role="region" aria-labelledby="rules-title">
           <CardHeader className="py-4">

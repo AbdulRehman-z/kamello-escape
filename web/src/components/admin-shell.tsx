@@ -5,6 +5,7 @@ import {
   ChevronsUpDownIcon,
   LogOutIcon,
   LuggageIcon,
+  PercentIcon,
   ShieldCheckIcon,
   UsersIcon,
 } from "lucide-react";
@@ -137,6 +138,15 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
                   >
                     <Building2Icon />
                     Suppliers
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    isActive={Boolean(matchRoute({ to: "/admin/commission", fuzzy: true }))}
+                    render={<Link to="/admin/commission" />}
+                  >
+                    <PercentIcon />
+                    Commission
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

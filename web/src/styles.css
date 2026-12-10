@@ -42,6 +42,10 @@
   --color-info: var(--info);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -86,6 +90,11 @@
   --info: #2f5b8a;
   --highlight: #f5edd9; /* soft gold, for "check your email" style notices */
   --highlight-foreground: #83631a;
+  /* Charts: gold is net to Ka'Mello (the single accent), neutral grey the host share. */
+  --chart-1: #b8913a; /* logo gold */
+  --chart-2: #d9c58f; /* light gold */
+  --chart-3: #6b6a66; /* dark grey */
+  --chart-4: #b5b3ad; /* neutral grey */
   --border: #e4e4e2;
   --input: #cfcfcc;
   --ring: #b8913a; /* logo gold: focus rings */

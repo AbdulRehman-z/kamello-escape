@@ -36,6 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AddCommissionDialog } from "@/features/commission/add-commission-dialog";
+import { CommissionNav } from "@/features/commission/commission-nav";
 import { ExportButton } from "@/features/commission/export-button";
 import { BookingDateRange, SupplierFilter } from "@/features/commission/filters";
 import { CommissionStatusBadge, ruleText } from "@/features/commission/labels";
@@ -111,6 +112,7 @@ function CommissionRecordsPage() {
           </>
         }
       />
+      <CommissionNav />
       <Card className="gap-0 py-0">
         <div className="flex flex-wrap items-center gap-2 p-4 md:px-6">
           <SearchBox

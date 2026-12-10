@@ -14,6 +14,7 @@ import {
   shareOf,
 } from "@/features/commission/math";
 import type { RuleTerms } from "@/features/commission/queries";
+import { sixMonthsStart } from "@/lib/format";
 import { commissionRuleRecord } from "./fixtures";
 
 const percent = (rateBps: number, hostShareBps: number): RuleTerms => ({
@@ -120,4 +121,9 @@ test("rules read the way the screens show them", () => {
       }),
     ),
   ).toBe("BK-1044 · Azure Bay Resort (booking override)");
+});
+
+test("the dashboard's default range starts on the 1st, five months back", () => {
+  expect(sixMonthsStart("2026-12-10")).toBe("2026-07-01");
+  expect(sixMonthsStart("2027-03-05")).toBe("2026-10-01");
 });
