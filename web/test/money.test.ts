@@ -46,4 +46,5 @@ test("parseMoneyChange keeps the sign of a typed change", () => {
 test("formatMoneyCompact shortens large amounts for charts", () => {
   expect(formatMoneyCompact(3260000)).toBe("$32.6K");
   expect(formatMoneyCompact(45000)).toBe("$450");
+  expect(formatMoneyCompact(75760)).toBe("$757.60");
 });

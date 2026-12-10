@@ -50,5 +50,9 @@ const compactDollars = new Intl.NumberFormat("en-US", {
 });
 
 // 3260000 becomes "$32.6K", for chart labels and figure cards. Display only: the division is
-// never stored, and every chart has the exact amounts beside it.
-export const formatMoneyCompact = (minor: number) => compactDollars.format(minor / 100);
+// never stored, and every chart has the exact amounts beside it. Under $1,000 nothing needs
+// shortening, so cents show in full ("$757.60", not "$757.6"); whole dollars stay "$450".
+export function formatMoneyCompact(minor: number) {
+  if (Math.abs(minor) < 100000 && minor % 100 !== 0) return formatMoney(minor, "USD");
+  return compactDollars.format(minor / 100);
+}

@@ -156,14 +156,14 @@ function RulesTable({ rows, selectedId }: { rows: CommissionRule[] | null; selec
               const selected = rule.id === selectedId;
               return (
                 <TableRow key={rule.id} data-state={selected ? "selected" : undefined}>
-                  <TableCell className="max-w-[320px] pl-6">
+                  {/* Wraps instead of truncating, so the table fits beside the editor. */}
+                  <TableCell className="min-w-40 pl-6 whitespace-normal">
                     <Link
                       from={Route.fullPath}
                       to="."
                       search={(previous) => ({ ...previous, rule: rule.id })}
                       aria-current={selected ? "true" : undefined}
-                      title={appliesToText(rule)}
-                      className="block truncate font-medium underline-offset-4 hover:underline"
+                      className="block font-medium break-words underline-offset-4 hover:underline"
                     >
                       {appliesToText(rule)}
                     </Link>

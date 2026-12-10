@@ -40,7 +40,8 @@ export type MonthPoint = { label: string; grossMinor: number; hostMinor: number;
 export function MonthBars({ data }: { data: MonthPoint[] }) {
   return (
     <ChartContainer config={monthConfig} className="aspect-auto h-64 w-full" aria-hidden="true">
-      <BarChart data={data} accessibilityLayer={false} margin={{ top: 24 }}>
+      {/* Right margin: the last bar's gross label is wider than the bar and would be cut off. */}
+      <BarChart data={data} accessibilityLayer={false} margin={{ top: 24, right: 16 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} />
         <YAxis
@@ -150,6 +151,8 @@ export function TripTypeDonut({ data, centerValue }: TripTypeDonutProps) {
             dataKey="netMinor"
             nameKey="type"
             innerRadius="62%"
+            // recharts makes the pie a Tab stop by default.
+            rootTabIndex={-1}
             strokeWidth={2}
             isAnimationActive={false}
           />
