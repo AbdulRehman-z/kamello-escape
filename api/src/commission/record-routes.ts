@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { writeAudit } from "../audit";
@@ -8,12 +8,19 @@ import { parseId } from "../clients/queries";
 import { todayInNassau } from "../dates";
 import { db } from "../db/client";
 import { isUniqueViolation } from "../db/errors";
-import { commissionStatus, commissions, MAX_MINOR } from "../db/schema";
+import {
+  bookings,
+  commissionAdjustments,
+  commissionStatus,
+  commissions,
+  MAX_MINOR,
+  suppliers,
+} from "../db/schema";
 import { AppError, notFound, versionConflict } from "../http/errors";
 import { listQuery, offset, pageMeta } from "../http/list";
 import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
-import { commissionAmounts } from "./math";
+import { adjustmentAmounts, commissionAmounts } from "./math";
 import {
   countRecords,
   findApplicableRule,
@@ -77,6 +84,43 @@ const recordExists = () =>
     "This booking already has a commission record for this supplier.",
   );
 
+const adjustmentBody = z.object({
+  grossDeltaMinor: z
+    .number({ error: "Enter the change to the gross commission." })
+    .int("Enter the change in whole cents.")
+    .min(-MAX_MINOR, "Enter a change of $1,000,000,000.00 or less.")
+    .max(MAX_MINOR, "Enter a change of $1,000,000,000.00 or less.")
+    .refine((value) => value !== 0, "Enter a change other than zero."),
+  reason: z
+    .string({ error: "Give a reason for the adjustment." })
+    .trim()
+    .min(1, "Give a reason for the adjustment.")
+    .max(500, "Keep the reason under 500 characters."),
+  version: z.number().int().positive(),
+});
+
+const markReceivedBody = z.object({
+  records: z
+    .array(z.object({ id: z.uuid(), version: z.number().int().positive() }), {
+      error: "Choose the records to mark received.",
+    })
+    .min(1, "Choose at least one record.")
+    .max(100, "Mark up to 100 records at a time.")
+    .refine(
+      (records) => new Set(records.map((record) => record.id)).size === records.length,
+      "Each record can only be listed once.",
+    ),
+  receivedOn,
+  paymentReference,
+});
+
+const recordsChanged = (names: string[]) =>
+  new AppError(
+    409,
+    "RECORDS_CHANGED",
+    `These records were changed by someone else or are already received: ${names.join(", ")}. Reload, then try again.`,
+  );
+
 export const commissionRoutes = new Hono<StaffEnv>()
   .use(requireStaff())
   .get("/", validate("query", listParams), async (c) => {
@@ -91,6 +135,58 @@ export const commissionRoutes = new Hono<StaffEnv>()
       countRecords(where),
     ]);
     return c.json({ data: rows.map(toRecordListItem), meta: pageMeta(page, limit, total) });
+  })
+  // One supplier remittance often pays several records (spec, "Received status").
+  .post("/mark-received", validate("json", markReceivedBody), async (c) => {
+    const { records, receivedOn: day, paymentReference: reference } = c.req.valid("json");
+    const actor = c.get("user");
+    const ids = records.map((record) => record.id);
+    await db.transaction(async (tx) => {
+      // Locked in id order, so two bulk actions over the same records wait for each other
+      // instead of deadlocking. Only the commission rows are locked.
+      const rows = await tx
+        .select({
+          id: commissions.id,
+          version: commissions.version,
+          status: commissions.status,
+          bookingReference: bookings.reference,
+          supplierName: suppliers.name,
+        })
+        .from(commissions)
+        .innerJoin(bookings, eq(bookings.id, commissions.bookingId))
+        .innerJoin(suppliers, eq(suppliers.id, commissions.supplierId))
+        .where(inArray(commissions.id, ids))
+        .orderBy(asc(commissions.id))
+        .for("update", { of: commissions });
+      if (rows.length !== ids.length) throw notFound();
+      const sent = new Map(records.map((record) => [record.id, record.version]));
+      const blocked = rows.filter(
+        (row) => row.status === "received" || row.version !== sent.get(row.id),
+      );
+      if (blocked.length > 0) {
+        throw recordsChanged(blocked.map((row) => `${row.bookingReference} · ${row.supplierName}`));
+      }
+      await tx
+        .update(commissions)
+        .set({
+          status: "received",
+          receivedOn: day,
+          paymentReference: reference ?? null,
+          version: sql`${commissions.version} + 1`,
+        })
+        .where(inArray(commissions.id, ids));
+      for (const row of rows) {
+        await writeAudit(tx, {
+          actorUserId: actor.id,
+          action: "commission.marked_received",
+          entityType: "commission",
+          entityId: row.id,
+          metadata: { receivedOn: day, paymentReference: reference ?? null },
+          requestId: c.get("requestId"),
+        });
+      }
+    });
+    return c.json({ data: { count: records.length } });
   })
   .get("/:id", async (c) => {
     return c.json({ data: await recordDetail(parseId(c.req.param("id"))) });
@@ -218,4 +314,75 @@ export const commissionRoutes = new Hono<StaffEnv>()
       }
     });
     return c.json({ data: await recordDetail(id) });
+  })
+  .post("/:id/adjustments", validate("json", adjustmentBody), async (c) => {
+    const id = parseId(c.req.param("id"));
+    const { grossDeltaMinor, reason, version } = c.req.valid("json");
+    const actor = c.get("user");
+    await db.transaction(async (tx) => {
+      // The record row stays locked until the transaction ends, so two adjustments sent at once
+      // are checked one after the other and the second meets the new version.
+      const [record] = await tx
+        .select()
+        .from(commissions)
+        .where(eq(commissions.id, id))
+        .for("update");
+      if (!record) throw notFound();
+      if (record.version !== version) throw versionConflict();
+      const [sums] = await tx
+        .select({
+          gross: sql<number>`coalesce(sum(${commissionAdjustments.grossDeltaMinor}), 0)`.mapWith(
+            Number,
+          ),
+          host: sql<number>`coalesce(sum(${commissionAdjustments.hostDeltaMinor}), 0)`.mapWith(
+            Number,
+          ),
+        })
+        .from(commissionAdjustments)
+        .where(eq(commissionAdjustments.commissionId, id));
+      const current = {
+        grossMinor: record.grossMinor + (sums?.gross ?? 0),
+        hostMinor: record.hostMinor + (sums?.host ?? 0),
+      };
+      const change = adjustmentAmounts(grossDeltaMinor, termsOf(record), current);
+      const gross = current.grossMinor + change.grossMinor;
+      const host = current.hostMinor + change.hostMinor;
+      if (gross < 0) {
+        throw fieldProblem("grossDeltaMinor", "This would take the commission below zero.");
+      }
+      if (host > gross) {
+        throw fieldProblem(
+          "grossDeltaMinor",
+          "This would leave the host share above the commission.",
+        );
+      }
+      await tx.insert(commissionAdjustments).values({
+        commissionId: id,
+        grossDeltaMinor: change.grossMinor,
+        hostDeltaMinor: change.hostMinor,
+        netDeltaMinor: change.netMinor,
+        currency: record.currency,
+        reason,
+        actorUserId: actor.id,
+      });
+      // A new version, so a second submit of the same form answers 409.
+      await tx
+        .update(commissions)
+        .set({ version: version + 1 })
+        .where(eq(commissions.id, id));
+      await writeAudit(tx, {
+        actorUserId: actor.id,
+        action: "commission.adjusted",
+        entityType: "commission",
+        entityId: id,
+        metadata: {
+          grossDeltaMinor: change.grossMinor,
+          hostDeltaMinor: change.hostMinor,
+          netDeltaMinor: change.netMinor,
+          reason,
+        },
+        requestId: c.get("requestId"),
+      });
+    });
+    return c.json({ data: await recordDetail(id) }, 201);
   });

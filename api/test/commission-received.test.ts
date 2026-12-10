@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "../src/db/client";
-import { auditEvents } from "../src/db/schema";
+import { auditEvents, commissions } from "../src/db/schema";
 import {
   addRecord,
   addRule,
@@ -108,4 +108,95 @@ test("the expected date changes only while pending, and the change is logged", a
   expect((await refused.json()).error.fieldErrors.expectedOn).toEqual([
     "The expected date can only change while the commission is pending.",
   ]);
+});
+
+async function twoPendingRecords() {
+  await addRule(staff);
+  const first = await bookingWithSupplier(staff, { supplierName: "Coral Line Cruises" });
+  const second = await bookingWithSupplier(staff, { supplierName: "Azure Bay Resort" });
+  return [
+    await addRecord(staff, {
+      bookingId: first.booking.id,
+      supplierId: first.supplierId,
+      baseMinor: 598000,
+    }),
+    await addRecord(staff, {
+      bookingId: second.booking.id,
+      supplierId: second.supplierId,
+      baseMinor: 745000,
+    }),
+  ];
+}
+
+const markReceived = (body: Record<string, unknown>) =>
+  send(staff, "POST", "/api/v1/commissions/mark-received", body);
+
+test("bulk mark received saves every record, with one audit event each", async () => {
+  const [a, b] = await twoPendingRecords();
+  const today = daysFromToday(0);
+  const res = await markReceived({
+    records: [
+      { id: a.id, version: 1 },
+      { id: b.id, version: 1 },
+    ],
+    receivedOn: today,
+    paymentReference: "REM-77",
+  });
+  expect(await dataOf(res)).toEqual({ count: 2 });
+  const rows = await db.select().from(commissions);
+  expect(rows.map((r) => [r.status, r.receivedOn, r.paymentReference, r.version])).toEqual([
+    ["received", today, "REM-77", 2],
+    ["received", today, "REM-77", 2],
+  ]);
+  const events = await db
+    .select()
+    .from(auditEvents)
+    .where(eq(auditEvents.action, "commission.marked_received"));
+  expect(events.map((e) => e.entityId).sort()).toEqual([a.id, b.id].sort());
+});
+
+test("bulk mark received is all or nothing", async () => {
+  const [a, b] = await twoPendingRecords();
+  await dataOf(await patch(b.id, { expectedOn: "2027-04-05", version: 1 }));
+  const stale = await markReceived({
+    records: [
+      { id: a.id, version: 1 },
+      { id: b.id, version: 1 },
+    ],
+    receivedOn: daysFromToday(0),
+  });
+  expect(stale.status).toBe(409);
+  expect((await stale.json()).error.message).toBe(
+    `These records were changed by someone else or are already received: ${b.booking.reference} · Azure Bay Resort. Reload, then try again.`,
+  );
+  expect((await db.select().from(commissions)).every((r) => r.status === "pending")).toBe(true);
+
+  // An already received record blocks the batch too.
+  await dataOf(await patch(a.id, { status: "received", receivedOn: daysFromToday(0), version: 1 }));
+  const received = await markReceived({
+    records: [
+      { id: a.id, version: 2 },
+      { id: b.id, version: 2 },
+    ],
+    receivedOn: daysFromToday(0),
+  });
+  expect(received.status).toBe(409);
+  const [bRow] = await db.select().from(commissions).where(eq(commissions.id, b.id));
+  expect(bRow?.status).toBe("pending");
+});
+
+test("bulk mark received takes 1 to 100 different records", async () => {
+  const [a] = await twoPendingRecords();
+  const errors = async (records: unknown[]) =>
+    (await (await markReceived({ records, receivedOn: daysFromToday(0) })).json()).error.fieldErrors
+      .records;
+  expect(await errors([])).toEqual(["Choose at least one record."]);
+  expect(
+    await errors([
+      { id: a?.id, version: 1 },
+      { id: a?.id, version: 1 },
+    ]),
+  ).toEqual(["Each record can only be listed once."]);
+  const many = Array.from({ length: 101 }, () => ({ id: crypto.randomUUID(), version: 1 }));
+  expect(await errors(many)).toEqual(["Mark up to 100 records at a time."]);
 });
