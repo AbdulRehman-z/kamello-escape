@@ -10,7 +10,7 @@ The executed development agreement overrides both PRDs. Dates are targets from H
 |---|---|---|---|
 | 1 | Foundation | 7–18 Dec 2026 | In progress |
 | 2 | Booking and transport demo | 22 Dec 2026 | In progress |
-| 3 | Core business logic | 23 Dec 2026 – 10 Jan 2027 | Not started |
+| 3 | Core business logic | 23 Dec 2026 – 10 Jan 2027 | In progress |
 | 4 | Portal, providers and payments | 11–24 Jan 2027 | Not started |
 | 5 | Hardening | 25 Jan – 4 Feb 2027 | Not started |
 | 6 | Release candidate | 5 Feb 2027 | Not started |
@@ -106,9 +106,10 @@ Handover PRD §7: "Complete commissions, transport legs/driver/expenses, portal 
 
 Commission (§4 "Commission"):
 
-- [ ] A25 Commission dashboard, A26 Commission configuration, A27 Commission transactions
-- [ ] Gross, host share and net math. Rule, base and currency snapshotted when a record is created. Changes go through adjustments
-- [ ] Excel-compatible export
+- [x] A25 Commission dashboard, A26 Commission configuration, A27 Commission transactions
+- [x] Gross, host share and net math. Rule, base and currency snapshotted when a record is created. Changes go through adjustments
+- [x] Excel-compatible export
+- Commission panel on A15 and commission rules card on A23. One record per booking and supplier; bulk mark received on A27.
 
 Transport (§4 "Transport"):
 
