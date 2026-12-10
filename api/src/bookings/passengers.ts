@@ -1,15 +1,15 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { writeAudit } from "../audit";
 import { requireStaff } from "../auth/require-role";
 import { parseId } from "../clients/queries";
 import { db, type Tx } from "../db/client";
-import { passengers, passengerType } from "../db/schema";
-import { notFound, versionConflict } from "../http/errors";
+import { bookings, passengers, passengerType } from "../db/schema";
+import { AppError, notFound, versionConflict } from "../http/errors";
 import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
-import { findBooking, requireEditableBooking } from "./queries";
+import { bookingArchived, findBooking, requireEditableBooking } from "./queries";
 
 type PassengerRow = typeof passengers.$inferSelect;
 
@@ -51,6 +51,30 @@ const patchPassengerBody = z
   .partial()
   .extend({ version: z.number().int().positive() });
 
+const bookingFull = (passengerCount: number) =>
+  new AppError(
+    409,
+    "BOOKING_FULL",
+    `This booking is for ${passengerCount} ${passengerCount === 1 ? "passenger" : "passengers"}. Edit the booking to add more.`,
+  );
+
+// The booking row stays locked until the transaction ends, so two adds sent at once
+// (a double click) are counted one after the other and can't both pass the cap.
+async function requireRoomForPassenger(tx: Tx, bookingId: string) {
+  const [booking] = await tx
+    .select({ archivedAt: bookings.archivedAt, passengerCount: bookings.passengerCount })
+    .from(bookings)
+    .where(eq(bookings.id, bookingId))
+    .for("update");
+  if (!booking) throw notFound();
+  if (booking.archivedAt) throw bookingArchived();
+  const [added] = await tx
+    .select({ total: count() })
+    .from(passengers)
+    .where(eq(passengers.bookingId, bookingId));
+  if ((added?.total ?? 0) >= booking.passengerCount) throw bookingFull(booking.passengerCount);
+}
+
 async function findPassenger(tx: Tx | typeof db, id: string) {
   const [row] = await tx.select().from(passengers).where(eq(passengers.id, id));
   if (!row) throw notFound();
@@ -74,7 +98,7 @@ export async function addPassenger(
   requestId: string,
 ) {
   const row = await db.transaction(async (tx) => {
-    await requireEditableBooking(tx, bookingId);
+    await requireRoomForPassenger(tx, bookingId);
     const [created] = await tx
       .insert(passengers)
       .values({ ...body, bookingId })

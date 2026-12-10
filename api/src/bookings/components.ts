@@ -26,14 +26,23 @@ import {
 } from "./queries";
 
 type ComponentRow = typeof bookingComponents.$inferSelect;
-type ComponentWithSupplier = { component: ComponentRow; supplierName: string };
+type SupplierCategory = (typeof suppliers.$inferSelect)["category"];
+type ComponentWithSupplier = {
+  component: ComponentRow;
+  supplierName: string;
+  supplierCategory: SupplierCategory;
+};
 
-const withSupplierName = { component: bookingComponents, supplierName: suppliers.name };
+const withSupplier = {
+  component: bookingComponents,
+  supplierName: suppliers.name,
+  supplierCategory: suppliers.category,
+};
 
-const toComponentDto = ({ component, supplierName }: ComponentWithSupplier) => ({
+const toComponentDto = ({ component, supplierName, supplierCategory }: ComponentWithSupplier) => ({
   id: component.id,
   bookingId: component.bookingId,
-  supplier: { id: component.supplierId, name: supplierName },
+  supplier: { id: component.supplierId, name: supplierName, category: supplierCategory },
   type: component.type,
   details: component.details,
   reference: component.reference,
@@ -54,7 +63,7 @@ const componentFields = {
     .trim()
     .min(1, "Describe the service, like the flight route or the room.")
     .max(500, "Keep the details under 500 characters."),
-  reference: optionalText(100, "Keep the reference under 100 characters."),
+  reference: optionalText(100, "Keep the confirmation number under 100 characters."),
   startDate: z.iso.date({ error: "Enter the start date." }),
   endDate: z.iso.date({ error: "Enter a valid end date." }).nullable().optional(),
   status: z.enum(componentStatus.enumValues, { error: "Choose a status." }),
@@ -79,7 +88,7 @@ const patchComponentBody = z
 // Removed components answer 404: to staff they no longer exist.
 async function findComponent(tx: Tx | typeof db, id: string) {
   const [row] = await tx
-    .select(withSupplierName)
+    .select(withSupplier)
     .from(bookingComponents)
     .innerJoin(suppliers, eq(suppliers.id, bookingComponents.supplierId))
     .where(and(eq(bookingComponents.id, id), isNull(bookingComponents.removedAt)));
@@ -90,7 +99,7 @@ async function findComponent(tx: Tx | typeof db, id: string) {
 export async function listComponents(bookingId: string) {
   await findBooking(bookingId);
   const rows = await db
-    .select(withSupplierName)
+    .select(withSupplier)
     .from(bookingComponents)
     .innerJoin(suppliers, eq(suppliers.id, bookingComponents.supplierId))
     .where(and(eq(bookingComponents.bookingId, bookingId), isNull(bookingComponents.removedAt)))

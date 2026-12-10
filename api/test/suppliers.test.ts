@@ -121,3 +121,30 @@ test("an unknown or malformed supplier id is a 404", async () => {
   expect((await get("/api/v1/suppliers/not-a-uuid")).status).toBe(404);
   expect((await get("/api/v1/suppliers/00000000-0000-4000-8000-000000000000")).status).toBe(404);
 });
+
+test("supplier options search active suppliers by name and return only id, name and category", async () => {
+  await create({
+    name: "Coral Line Cruises",
+    reference: "CL-BS-20417",
+    email: "groups@coral.example",
+  });
+  await create({ name: "All Reserves", category: "hotel" });
+  const old = await (await create({ name: "Coral Bay Ferries", category: "transport" })).json();
+  await api(`/api/v1/suppliers/${old.data.id}/archive`, {
+    method: "POST",
+    headers: { cookie: staff },
+  });
+  const res = await get("/api/v1/suppliers/options?q=coral");
+  expect(res.status).toBe(200);
+  const { data } = await res.json();
+  expect(data).toHaveLength(1);
+  expect(Object.keys(data[0]).sort()).toEqual(["category", "id", "name"]);
+  expect(data[0]).toMatchObject({ name: "Coral Line Cruises", category: "cruise_line" });
+  expect((await get("/api/v1/suppliers/options")).status).toBe(422);
+});
+
+test("supplier options return at most 8 matches", async () => {
+  for (let i = 1; i <= 9; i++) await create({ name: `Island Hotel ${i}`, category: "hotel" });
+  const { data } = await (await get("/api/v1/suppliers/options?q=island")).json();
+  expect(data).toHaveLength(8);
+});

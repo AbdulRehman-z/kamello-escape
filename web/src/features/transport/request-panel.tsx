@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { SearchXIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { ErrorState } from "@/components/query-states";
 import {
@@ -18,6 +19,7 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
@@ -85,6 +87,9 @@ function PanelBody({ requestId, onClose }: { requestId: string; onClose: () => v
           notFound={
             <Empty>
               <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <SearchXIcon />
+                </EmptyMedia>
                 <EmptyTitle>We couldn't find this request</EmptyTitle>
                 <EmptyDescription>Close this panel to go back to the list.</EmptyDescription>
               </EmptyHeader>

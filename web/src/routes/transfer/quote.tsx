@@ -1,6 +1,7 @@
 import { type UseQueryResult, useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
-import { useState } from "react";
+import { CalendarXIcon, CircleXIcon, Link2OffIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { ErrorState } from "@/components/query-states";
 import {
   AlertDialog,
@@ -19,6 +20,7 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -84,10 +86,13 @@ function QuoteSkeleton() {
   );
 }
 
-function GuestMessage({ title, body, action }: { title: string; body: string; action: string }) {
+type GuestMessageProps = { icon: ReactNode; title: string; body: string; action: string };
+
+function GuestMessage({ icon, title, body, action }: GuestMessageProps) {
   return (
     <Empty>
       <EmptyHeader>
+        <EmptyMedia variant="icon">{icon}</EmptyMedia>
         {/* The page's only heading, so screen reader users land on it. */}
         <EmptyTitle>
           <h1>{title}</h1>
@@ -106,6 +111,7 @@ function GuestMessage({ title, body, action }: { title: string; body: string; ac
 function InvalidLink() {
   return (
     <GuestMessage
+      icon={<Link2OffIcon />}
       title="This link isn't valid"
       body="It may have been replaced by a newer quote. Check your email for the latest link, or send a new request."
       action="Request a transfer"
@@ -116,6 +122,7 @@ function InvalidLink() {
 function Expired({ validUntil }: { validUntil: string }) {
   return (
     <GuestMessage
+      icon={<CalendarXIcon />}
       title="This quote has expired"
       body={`It was valid until ${formatCalendarDate(validUntil)}. Send a new request and we'll quote again.`}
       action="Request a new quote"
@@ -126,6 +133,7 @@ function Expired({ validUntil }: { validUntil: string }) {
 function Declined() {
   return (
     <GuestMessage
+      icon={<CircleXIcon />}
       title="You declined this quote"
       body="We've let Ka'Mello Escapes know. To travel with us later, send a new request."
       action="Request a transfer"

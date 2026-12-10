@@ -107,3 +107,37 @@ test("passengers of an archived booking cannot change", async () => {
   const removed = await api(path, { method: "DELETE", headers: { cookie: staff } });
   expect(removed.status).toBe(409);
 });
+
+test("a full booking refuses another passenger and says how to make room", async () => {
+  await addData({ fullName: "Jason Rolle" });
+  await addData({ fullName: "Tamika Rolle" });
+  const third = await add({ fullName: "Aaliyah Rolle" });
+  expect(third.status).toBe(409);
+  expect((await third.json()).error).toMatchObject({
+    code: "BOOKING_FULL",
+    message: "This booking is for 2 passengers. Edit the booking to add more.",
+  });
+  expect(await db.$count(passengers)).toBe(2);
+});
+
+test("two adds sent at once can't both take the last place", async () => {
+  await addData({ fullName: "Jason Rolle" });
+  const results = await Promise.all([
+    add({ fullName: "Tamika Rolle" }),
+    add({ fullName: "Aaliyah Rolle" }),
+  ]);
+  expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+  expect(await db.$count(passengers)).toBe(2);
+});
+
+test("the passenger count can't drop below the passengers already added", async () => {
+  await addData({ fullName: "Jason Rolle" });
+  await addData({ fullName: "Tamika Rolle" });
+  const path = `/api/v1/bookings/${bookingId}`;
+  const lower = await json("PATCH", path, { version: 1, passengerCount: 1 }, staff);
+  expect(lower.status).toBe(422);
+  expect((await lower.json()).error.fieldErrors.passengerCount).toEqual([
+    "2 passengers are already added. Remove passengers before lowering the count below that.",
+  ]);
+  expect((await json("PATCH", path, { version: 1, passengerCount: 3 }, staff)).status).toBe(200);
+});

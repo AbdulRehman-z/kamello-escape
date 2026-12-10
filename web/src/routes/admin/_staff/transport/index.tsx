@@ -1,6 +1,6 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CarIcon } from "lucide-react";
+import { CarIcon, SearchXIcon } from "lucide-react";
 import { z } from "zod";
 import { CopyButton } from "@/components/copy-button";
 import { DatePicker } from "@/components/date-picker";
@@ -238,6 +238,9 @@ function RequestsTableArea({ query, filtered, onClearFilters }: TableAreaProps) 
     return (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <SearchXIcon />
+          </EmptyMedia>
           <EmptyTitle>No requests match</EmptyTitle>
           <EmptyDescription>Try another search, or clear the filters.</EmptyDescription>
         </EmptyHeader>

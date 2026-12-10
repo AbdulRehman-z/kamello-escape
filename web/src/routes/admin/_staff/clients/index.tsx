@@ -1,6 +1,6 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { PlusIcon, UsersIcon } from "lucide-react";
+import { PlusIcon, SearchXIcon, UsersIcon } from "lucide-react";
 import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
@@ -151,6 +151,9 @@ function ClientsTableArea({ query, filtered, onClearFilters }: TableAreaProps) {
     return (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <SearchXIcon />
+          </EmptyMedia>
           <EmptyTitle>No clients match</EmptyTitle>
           <EmptyDescription>Try another name or email, or clear the filters.</EmptyDescription>
         </EmptyHeader>

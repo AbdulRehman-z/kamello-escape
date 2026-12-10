@@ -6,6 +6,8 @@ type RadioChoicesProps<Value extends string> = {
   name: string;
   options: readonly { value: Value; label: string }[];
   defaultValue?: Value;
+  // Pass to control the choice from outside; null means nothing chosen yet. Needs onChange.
+  value?: Value | null;
   onChange?: (value: Value) => void;
   error?: string;
   className?: string;
@@ -17,10 +19,12 @@ export function RadioChoices<Value extends string>({
   name,
   options,
   defaultValue,
+  value,
   onChange,
   error,
   className,
 }: RadioChoicesProps<Value>) {
+  const controlled = value !== undefined;
   // The radios are rendered here, outside the FieldSet's own scope, so they need the id passed in.
   const errorId = useId();
   return (
@@ -39,7 +43,9 @@ export function RadioChoices<Value extends string>({
               type="radio"
               name={name}
               value={option.value}
-              defaultChecked={option.value === defaultValue}
+              {...(controlled
+                ? { checked: option.value === value }
+                : { defaultChecked: option.value === defaultValue })}
               onChange={onChange ? () => onChange(option.value) : undefined}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : undefined}

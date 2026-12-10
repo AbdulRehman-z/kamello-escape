@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArchiveIcon } from "lucide-react";
+import { ArchiveIcon, SearchXIcon } from "lucide-react";
 import { useState } from "react";
 import { BackLink } from "@/components/back-link";
 import { LoadingPage } from "@/components/loading-page";
@@ -23,6 +23,7 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -89,6 +90,9 @@ function EditComponentPage() {
         {back}
         <Empty>
           <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <SearchXIcon />
+            </EmptyMedia>
             <EmptyTitle>Component not found</EmptyTitle>
             <EmptyDescription>It may have been removed, or the link is wrong.</EmptyDescription>
           </EmptyHeader>

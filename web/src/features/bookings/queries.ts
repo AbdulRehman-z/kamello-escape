@@ -60,16 +60,17 @@ export const adjustmentsQuery = (id: string) =>
       (await readJson(client.bookings[":id"].adjustments.$get({ param: { id } }))).data,
   });
 
-// A14's client picker: up to 8 active clients matching the search, newest first.
+// A14's client picker: up to 8 active clients matching the search, newest first. Only the
+// fields the picker shows are kept.
 export const clientOptionsQuery = (q: string) =>
   queryOptions({
     queryKey: ["clients", "options", q],
-    queryFn: async () =>
-      (
-        await readJson(
-          client.clients.$get({ query: { status: "active", limit: "8", q: q || undefined } }),
-        )
-      ).data,
+    queryFn: async () => {
+      const page = await readJson(
+        client.clients.$get({ query: { status: "active", limit: "8", q } }),
+      );
+      return page.data.map(({ id, name, email }) => ({ id, name, email }));
+    },
     placeholderData: keepPreviousData,
   });
 

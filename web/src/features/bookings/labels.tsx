@@ -47,7 +47,7 @@ export function ArchivedBadge() {
   return <Badge variant="warning">Archived</Badge>;
 }
 
-type ComponentType = ComponentDto["type"];
+export type ComponentType = ComponentDto["type"];
 type ComponentStatus = ComponentDto["status"];
 
 export const componentTypes = [

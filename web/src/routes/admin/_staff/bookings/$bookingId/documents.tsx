@@ -1,13 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArchiveIcon } from "lucide-react";
+import { ArchiveIcon, FileTextIcon } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { LoadingPage } from "@/components/loading-page";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState } from "@/components/query-states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -111,6 +117,9 @@ function DocumentsArea({ booking }: { booking: BookingDto }) {
     return (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FileTextIcon />
+          </EmptyMedia>
           <EmptyTitle>No documents yet</EmptyTitle>
           <EmptyDescription>
             Upload confirmations, tickets and the signed authorization. Then choose what the client

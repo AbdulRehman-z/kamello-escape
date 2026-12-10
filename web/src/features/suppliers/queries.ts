@@ -56,11 +56,12 @@ export const supplierBookingsQuery = (id: string, page: number) =>
 export const refreshSuppliers = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: ["suppliers"] });
 
-// The component form's supplier picker.
-// ponytail: one page of 100 (the API's limit), sorted by name. Add search to the picker if an
-// agency ever has more than 100 active suppliers.
-export const activeSuppliersQuery = queryOptions({
-  queryKey: ["suppliers", "active-options"],
-  queryFn: async () =>
-    (await readJson(client.suppliers.$get({ query: { status: "active", limit: "100" } }))).data,
-});
+// A18's supplier search: active suppliers whose name matches, at most 8.
+export const supplierOptionsQuery = (q: string) =>
+  queryOptions({
+    queryKey: ["suppliers", "options", q],
+    queryFn: async () => (await readJson(client.suppliers.options.$get({ query: { q } }))).data,
+    placeholderData: keepPreviousData,
+  });
+
+export type SupplierOption = Pick<SupplierDto, "id" | "name" | "category">;
