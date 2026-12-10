@@ -65,6 +65,7 @@ test("the guest sees only client-safe fields", async () => {
       "noteToGuest",
       "passengers",
       "reference",
+      "replyEmail",
       "status",
       "transferType",
       "validUntil",
@@ -72,6 +73,7 @@ test("the guest sees only client-safe fields", async () => {
   );
   expect(data).toMatchObject({
     status: "sent",
+    replyEmail: "bookings@example.com",
     chargeMinor: 9500,
     currency: "USD",
     transferType: "arrival",

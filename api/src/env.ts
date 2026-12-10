@@ -10,6 +10,9 @@ const envSchema = z
     WEB_ORIGIN: z.url(),
     EMAIL_FROM: z.email(),
     EMAIL_FROM_NAME: z.string().min(1).default("Ka'Mello Escapes"),
+    // A mailbox staff read. EMAIL_FROM is a no-reply sending address, so replies go here, and
+    // guests accept a transport quote by writing to it (C23).
+    EMAIL_REPLY_TO: z.email(),
     BREVO_API_KEY: z.string().min(1).optional(),
     // A private Cloudflare R2 bucket and an API token limited to it (Object Read & Write).
     R2_ENDPOINT: z.url().optional(),

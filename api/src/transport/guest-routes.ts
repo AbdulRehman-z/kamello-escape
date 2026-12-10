@@ -5,6 +5,7 @@ import { writeAudit } from "../audit";
 import { hashToken } from "../auth/tokens";
 import { db } from "../db/client";
 import { transportQuotes, transportRequests } from "../db/schema";
+import { env } from "../env";
 import { AppError } from "../http/errors";
 import { rateLimit } from "../http/rate-limit";
 import type { PublicEnv } from "../http/types";
@@ -149,6 +150,8 @@ export const guestTransportRoutes = new Hono<PublicEnv>()
         validUntil: quote.validUntil,
         noteToGuest: quote.noteToGuest,
         status: guestStatus(quote),
+        // The agency's reply mailbox: the guest accepts by writing to it.
+        replyEmail: env.EMAIL_REPLY_TO,
       },
     });
   })

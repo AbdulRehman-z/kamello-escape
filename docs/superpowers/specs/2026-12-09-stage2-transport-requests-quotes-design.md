@@ -166,7 +166,7 @@ Paths follow Handover §5 Transport requests and Quotes, under `/api/v1`. Staff 
 | `POST /transport/quotes` | Staff | Creates the draft quote for a request |
 | `PATCH /transport/quotes/{id}` | Staff | Edits a quote, with version check. A sent quote goes back to Draft |
 | `POST /transport/quotes/{id}/send` | Staff | `{ method: "email" \| "link", version }`. Returns the link only for `link` |
-| `GET /public/transport/quotes/{token}` | Token holder, rate limited | The client-safe quote: reference, guest name, type, legs, charge, currency, note, valid until, status (`sent`, `expired`, `declined`) |
+| `GET /public/transport/quotes/{token}` | Token holder, rate limited | The client-safe quote: reference, guest name, type, legs, charge, currency, note, valid until, status (`sent`, `expired`, `declined`), and the agency reply address (`EMAIL_REPLY_TO`) |
 | `POST /public/transport/quotes/{token}/decline` | Token holder, rate limited | Declines |
 
 - Handover §5 also lists `GET /transport/quotes`. Nothing in Stage 2 lists quotes on their own (A29 lists requests), so it waits until a screen needs it.
@@ -221,7 +221,7 @@ Following design p.41 without the vehicle and per-leg charge.
 Following design p.26, read-only for Stage 2.
 
 - "Your transfer quote, TR-1001" for the guest. Card "Your transfer" (type, legs with date and pickup time, places, passengers and bags) and card "Price" (total in USD, valid until, note).
-- "Decline" with confirm. Where "Accept and pay" will go, the page says: "To accept, reply to the quote email."
+- "Decline" with confirm. Where "Accept and pay" will go, the page says: "To accept, email <reply address> with your reference, TR-…", with a `mailto:` link whose subject names the reference.
 - States: loading skeleton; expired ("This quote has expired. It was valid until … Send a new request and we'll quote again." with a link to `/transfer`); declined ("You declined this quote."); invalid link ("This link isn't valid. It may have been replaced by a newer quote."); network error with retry.
 - Never shows anything internal: the API shape has no costs, no staff names, no request notes beyond what the guest typed.
 
@@ -243,7 +243,7 @@ Each rule above gets a test that fails if the rule breaks:
 Approved by the user with the spec on 9 December 2026.
 
 1. **No decline email.** The A30 design (p.40) says "decline (the guest is emailed)", but the Handover PRD's template list (§6 "Email, storage and jobs": "invite, reset, receipt, due/overdue reminder, quote and confirmation") has none, and Handover A30 says only "quote or decline". Staff contact the guest themselves if they want to.
-2. **C23 says "To accept, reply to the quote email."** No phone number: the only one in the repo is the prototype's made-up `+1 242 555 0100` (`design/client-prototype/data.js` line 7).
+2. **C23 tells the guest to accept by email.** It shows the `EMAIL_REPLY_TO` address (added 10 Dec 2026, because a quote sent by link has no email to reply to and `EMAIL_FROM` is a no-reply address). Every email also carries it as Reply-To. No phone number: the only one in the repo is the prototype's made-up `+1 242 555 0100` (`design/client-prototype/data.js` line 7).
 3. **Rate limit counts stay in memory** and get rechecked at the hosting decision. If production runs more than one API process, they move to a Postgres table.
 4. **No office hours or phone on C22, and no "or call us" in messages**, until Ka'Mello supplies real details. The prototype's hours and phone are placeholders.
 5. **A29 keeps "Copy public form link"**, because it is the empty state's next step and adds no data or rules.

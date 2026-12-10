@@ -195,7 +195,16 @@ function QuoteDetails({ quote, token, onChange }: QuoteDetailsProps) {
             {quote.noteToGuest && (
               <p className="text-sm whitespace-pre-line break-words">{quote.noteToGuest}</p>
             )}
-            <p className="text-sm">To accept, reply to the quote email.</p>
+            <p className="text-sm break-words">
+              To accept, email{" "}
+              <a
+                href={`mailto:${quote.replyEmail}?subject=${encodeURIComponent(`Accept transfer quote ${quote.reference}`)}`}
+                className="font-medium underline underline-offset-4"
+              >
+                {quote.replyEmail}
+              </a>{" "}
+              with your reference, {quote.reference}.
+            </p>
           </CardContent>
           <CardFooter>
             <DeclineQuote token={token} onChange={onChange} />

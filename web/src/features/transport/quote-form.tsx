@@ -450,7 +450,7 @@ function GuestPreview({ input }: { input: QuoteInput }) {
           {input.validUntil
             ? `Valid until ${formatCalendarDate(input.validUntil)}.`
             : "Set the date the quote is valid until."}{" "}
-          The guest can decline from the link. To accept, they reply to the quote email.
+          The guest can decline from the link, or email to accept.
         </p>
         {input.noteToGuest.trim() && (
           <p className="whitespace-pre-line break-words">{input.noteToGuest}</p>

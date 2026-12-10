@@ -2,12 +2,14 @@ import { env } from "../env";
 
 export type Email = { to: string; subject: string; text: string; html: string };
 
-async function sendWithBrevo(apiKey: string, email: Email) {
+// Exported for test/mailer.test.ts, which checks the request Brevo receives.
+export async function sendWithBrevo(apiKey: string, email: Email) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({
       sender: { email: env.EMAIL_FROM, name: env.EMAIL_FROM_NAME },
+      replyTo: { email: env.EMAIL_REPLY_TO, name: env.EMAIL_FROM_NAME },
       to: [{ email: email.to }],
       subject: email.subject,
       textContent: email.text,

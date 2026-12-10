@@ -29,6 +29,7 @@ const guestQuote = (overrides: Record<string, unknown> = {}) => ({
   validUntil: "2027-03-01",
   noteToGuest: "Your driver meets you at arrivals.",
   status: "sent",
+  replyEmail: "bookings@example.com",
   ...overrides,
 });
 
@@ -42,7 +43,10 @@ test("the guest sees the transfer, the price and how to accept", async () => {
   expect(screen.getByText("Valid until Mar 1, 2027")).toBeDefined();
   expect(screen.getByText("Mar 12, 2027, pickup 11:45 AM")).toBeDefined();
   expect(screen.getByText("2 passengers · 3 bags")).toBeDefined();
-  expect(screen.getByText("To accept, reply to the quote email.")).toBeDefined();
+  const accept = screen.getByRole("link", { name: "bookings@example.com" });
+  expect(accept.getAttribute("href")).toBe(
+    "mailto:bookings@example.com?subject=Accept%20transfer%20quote%20TR-1030",
+  );
 });
 
 test("declining asks first, then shows the quote as declined", async () => {
