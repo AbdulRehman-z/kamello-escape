@@ -18,6 +18,12 @@ Stack:
 
 Do not add a dependency when the platform or an existing dependency already does the job.
 
+## Chat replies
+
+- Answer in one short message: the answer first, then only the proof and result the reader needs to trust it.
+- Cut anything that doesn't change what the reader knows or does next, such as narration of steps, reasons for what you didn't do, and restating the answer.
+- Short must stay complete and readable. Keep every fact the answer depends on, and give full detail when the user asks for it.
+
 ## Code quality
 
 - No generic AI slop. Every line must exist for a reason.
