@@ -9,7 +9,7 @@ The executed development agreement overrides both PRDs. Dates are targets from H
 | # | Stage | Dates | Status |
 |---|---|---|---|
 | 1 | Foundation | 7–18 Dec 2026 | In progress |
-| 2 | Booking and transport demo | 22 Dec 2026 | Not started |
+| 2 | Booking and transport demo | 22 Dec 2026 | In progress |
 | 3 | Core business logic | 23 Dec 2026 – 10 Jan 2027 | Not started |
 | 4 | Portal, providers and payments | 11–24 Jan 2027 | Not started |
 | 5 | Hardening | 25 Jan – 4 Feb 2027 | Not started |
@@ -92,9 +92,10 @@ Handover PRD §7: "Booking and transportation progress demonstration: request, q
 
 Must be working before the demo:
 
-- [ ] C22 Guest transport request (public form, rate limited)
-- [ ] A29 Transportation requests, A30 Request details
-- [ ] A31 Create/edit quote
+- [x] C22 Guest transport request (public form, rate limited)
+- [x] A29 Transportation requests, A30 Request details
+- [x] A31 Create/edit quote
+- C23 Transport quote, read only (details, decline, expired and declined states). Accept and pay arrive in Stage 4.
 - [ ] Booking operations from Stage 1, running end to end on staging
 
 ---

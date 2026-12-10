@@ -35,3 +35,15 @@ export function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+// Today's date in Nassau, like "2026-12-09". en-CA formats dates as YYYY-MM-DD.
+const nassauDate = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
+export const todayInNassau = () => nassauDate.format(new Date());
+
+// "14:10" becomes "2:10 PM". Local times have no zone, so format them in UTC.
+const timeFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  hour: "numeric",
+  minute: "2-digit",
+});
+export const formatTime = (time: string) => timeFormat.format(new Date(`1970-01-01T${time}:00Z`));

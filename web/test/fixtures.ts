@@ -141,3 +141,63 @@ export function adminUserRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+// A transport request as GET /api/v1/transport/requests/:id returns it. List items are the same
+// minus declinedByName and quote.
+export function transportRequestRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "r1",
+    reference: "TR-1031",
+    status: "new",
+    transferType: "round_trip",
+    guestName: "Grace Albury",
+    guestEmail: "grace.albury@example.com",
+    guestPhone: "+1 305 555 0147",
+    arrival: { flight: "CB 214 from Miami", date: "2027-03-14", time: "14:10" },
+    departure: { flight: "CB 215 to Miami", date: "2027-03-19", time: "13:40" },
+    pickup: "Lynden Pindling International (LPIA)",
+    dropoff: "Westwind Villas, Cable Beach",
+    passengers: 4,
+    bags: 6,
+    notes: "Needs a car seat for a 3-year-old.",
+    timeZone: "America/Nassau",
+    declinedAt: null,
+    createdAt: "2026-12-09T13:52:00.000Z",
+    version: 1,
+    declinedByName: null,
+    quote: null,
+    ...overrides,
+  };
+}
+
+export function transportQuoteRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "q1",
+    requestId: "r1",
+    status: "draft",
+    chargeMinor: 17000,
+    currency: "USD",
+    validUntil: "2027-03-01",
+    noteToGuest: "A child car seat is included.",
+    sentAt: null,
+    sentMethod: null,
+    legs: [
+      {
+        direction: "arrival",
+        serviceDate: "2027-03-14",
+        pickupTime: "14:10",
+        pickup: "LPIA arrivals",
+        dropoff: "Westwind Villas, Cable Beach",
+      },
+      {
+        direction: "departure",
+        serviceDate: "2027-03-19",
+        pickupTime: "11:00",
+        pickup: "Westwind Villas, Cable Beach",
+        dropoff: "LPIA departures",
+      },
+    ],
+    version: 1,
+    ...overrides,
+  };
+}
