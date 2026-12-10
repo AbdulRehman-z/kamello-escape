@@ -4,7 +4,7 @@ import { FieldError, FieldLegend, FieldSet } from "@/components/ui/field";
 type RadioChoicesProps<Value extends string> = {
   legend: string;
   name: string;
-  options: readonly { value: Value; label: string }[];
+  options: readonly { value: Value; label: string; disabled?: boolean }[];
   defaultValue?: Value;
   // Pass to control the choice from outside; null means nothing chosen yet. Needs onChange.
   value?: Value | null;
@@ -37,12 +37,13 @@ export function RadioChoices<Value extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex h-10 cursor-pointer items-center gap-2 rounded-md border px-3 has-checked:border-primary has-checked:bg-accent has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+            className="flex h-10 cursor-pointer items-center gap-2 rounded-md border px-3 has-checked:border-primary has-checked:bg-accent has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:text-muted-foreground"
           >
             <input
               type="radio"
               name={name}
               value={option.value}
+              disabled={option.disabled}
               {...(controlled
                 ? { checked: option.value === value }
                 : { defaultChecked: option.value === defaultValue })}
