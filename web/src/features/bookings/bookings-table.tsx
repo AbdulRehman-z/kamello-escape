@@ -46,11 +46,13 @@ export function BookingsTable({ rows, showClient = true }: BookingsTableProps) {
             ))
           : rows.map((row) => (
               <TableRow key={row.id}>
-                <TableCell className="max-w-[320px] pl-6">
+                {/* Long trip titles wrap at 320px instead of being cut off. The limit sits on the link because
+                    browsers ignore max-width on table cells; min-w keeps the column readable when squeezed. */}
+                <TableCell className="min-w-48 pl-6 whitespace-normal">
                   <Link
                     to="/admin/bookings/$bookingId"
                     params={{ bookingId: row.id }}
-                    className="block truncate font-medium underline-offset-4 hover:underline"
+                    className="block max-w-80 font-medium break-words underline-offset-4 hover:underline"
                   >
                     {row.title}
                   </Link>

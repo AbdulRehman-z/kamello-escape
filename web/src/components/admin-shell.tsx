@@ -187,7 +187,8 @@ export function AdminShell({ user, children }: { user: SessionUser; children: Re
           <span className="font-semibold">Ka'Mello Escapes</span>
         </header>
         {/* SidebarInset is already the page's <main>; a second one would confuse screen readers. */}
-        <div className="w-full max-w-[1384px] px-4 py-6 md:px-8 md:py-8">{children}</div>
+        {/* Centered and capped: tables and figures get hard to scan when stretched across very wide screens. */}
+        <div className="mx-auto w-full max-w-[1600px] px-4 py-6 md:px-8 md:py-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
