@@ -85,3 +85,15 @@ No happy-path-only dead ends. A user must always know where they are and what to
 - Never put secrets in source code, logs or API responses.
 - Financial records and audit events are never hard deleted through the app.
 - Do not build Phase 2 features (see the PRDs) without written approval.
+
+## Skills to load every session
+
+At the start of every session, before any other work, invoke these skills with the Skill tool and keep them active for the whole session:
+
+- `caveman` with `args: "ultra"`. Chat replies only. Code, comments, docs, commits and memory files stay in normal prose.
+- `unslop`. Applies to all writing, including chat, docs, comments and UI copy.
+- `ponytail`. Applies to all coding work. It never overrides AGENTS.md. The simplest solution must still be complete, type-safe and handle every UI state.
+
+## Agent Browser Walkthrough 
+
+Always use "vercel-agent-browser" for browser walkthroughs.
