@@ -10,6 +10,13 @@ type FormAlertProps = {
   conflict?: { subject: string; onReload: () => void };
 };
 
+// Forms put this alert at the top. On a phone the Save button can be a scroll away from it, and a
+// message nobody sees makes Save look broken. Each failed save mounts a new alert, so this runs
+// once per failure.
+const scrollToAlert = (alert: HTMLElement | null) => {
+  alert?.scrollIntoView({ block: "nearest" });
+};
+
 // A form-level error. Field problems show under their fields instead, so this stays empty then.
 export function FormAlert({ error, conflict }: FormAlertProps) {
   if (!error) return null;
@@ -18,7 +25,7 @@ export function FormAlert({ error, conflict }: FormAlertProps) {
     // The button sits under the text, not in AlertAction's corner, so it never covers the title
     // in a narrow side panel or on a phone.
     return (
-      <Alert variant="destructive">
+      <Alert ref={scrollToAlert} variant="destructive">
         <CircleAlertIcon />
         <AlertTitle>
           Someone else changed this {conflict.subject} while you were editing.
@@ -34,7 +41,7 @@ export function FormAlert({ error, conflict }: FormAlertProps) {
   }
   const message = error instanceof Error ? error.message : "Something went wrong. Try again.";
   return (
-    <Alert variant="destructive">
+    <Alert ref={scrollToAlert} variant="destructive">
       <CircleAlertIcon />
       <AlertTitle>{message}</AlertTitle>
     </Alert>
