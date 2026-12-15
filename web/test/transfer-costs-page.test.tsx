@@ -267,6 +267,7 @@ test("a cancelled trip is read only and gives the reason", async () => {
       cancelReason: "Flight cancelled",
       cancelledByName: "Simone Knowles",
       cancelledAt: "2026-03-10T14:00:00.000Z",
+      legs: [transferLegRecord({ status: "cancelled" })],
     }),
   });
   renderApp(URL);
@@ -274,6 +275,8 @@ test("a cancelled trip is read only and gives the reason", async () => {
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Add expense" })).toBeNull();
   expect((screen.getByLabelText(ARRIVAL) as HTMLInputElement).disabled).toBe(true);
+  // Nothing can be filled in, so nothing asks for it.
+  expect(screen.queryByText(/only if the driver is owed/)).toBeNull();
 });
 
 test("downloading a file leaves the page and its unsaved costs alone", async () => {

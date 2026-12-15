@@ -381,7 +381,8 @@ function PayableField({
       {error ? (
         <FieldError>{error}</FieldError>
       ) : (
-        leg.status === "cancelled" && (
+        leg.status === "cancelled" &&
+        !disabled && (
           <FieldDescription>Cancelled. Fill this in only if the driver is owed.</FieldDescription>
         )
       )}
