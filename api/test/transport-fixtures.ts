@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { db } from "../src/db/client";
 import { type TransferType, transportLegs } from "../src/db/schema";
 import { dataOf, type Staff, send } from "./commission-fixtures";
@@ -108,3 +108,33 @@ export const giveLeg = (
     .update(transportLegs)
     .set({ status: "assigned", driverId, ...changes })
     .where(eq(transportLegs.id, legId));
+
+type Assignment = {
+  id: string;
+  driverId: string | null;
+  version?: number;
+  durationMinutes?: number;
+  note?: string;
+  confirmOverlap?: boolean;
+};
+
+// Saves assignments through the API. Version and length default to what is stored.
+export async function assign(staff: Staff, legs: Assignment[]) {
+  const rows = await db
+    .select()
+    .from(transportLegs)
+    .where(
+      inArray(
+        transportLegs.id,
+        legs.map((leg) => leg.id),
+      ),
+    );
+  const stored = new Map(rows.map((row) => [row.id, row]));
+  return send(staff, "POST", "/api/v1/transport/assignments", {
+    legs: legs.map((leg) => ({
+      version: stored.get(leg.id)?.version,
+      durationMinutes: stored.get(leg.id)?.durationMinutes,
+      ...leg,
+    })),
+  });
+}

@@ -10,6 +10,8 @@ const routes: [string, string][] = [
   ["GET", "/api/v1/drivers"],
   ["POST", "/api/v1/drivers"],
   ["PATCH", `/api/v1/drivers/${id}`],
+  ["GET", "/api/v1/transport/legs?date=2026-12-18"],
+  ["POST", "/api/v1/transport/assignments"],
 ];
 
 let clientCookie = "";
