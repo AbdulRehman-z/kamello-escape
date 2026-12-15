@@ -146,7 +146,8 @@ export function QuoteForm({ request }: { request: TransportRequestDetail }) {
   const sending = useRef(false);
   const { quote } = request;
   const today = todayInNassau();
-  const backToRequest = () => navigate({ to: "/admin/transport", search: { request: request.id } });
+  const backToRequest = () =>
+    navigate({ to: "/admin/transport/requests", search: { request: request.id } });
 
   const mutation = useMutation({
     mutationFn: async (intent: Intent): Promise<SaveResult> => {

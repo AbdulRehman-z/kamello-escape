@@ -202,6 +202,8 @@ function RequestDetails({ request }: { request: TransportRequestDetail }) {
             Declined{request.declinedAt ? ` ${formatDateTime(request.declinedAt)}` : ""} by{" "}
             {request.declinedByName ?? "the guest"}.
           </p>
+        ) : request.transportBookingId ? (
+          <p className="text-sm text-muted-foreground">The guest accepted this quote.</p>
         ) : (
           <>
             <DeclineButton request={request} />

@@ -20,6 +20,9 @@ const requestStatus: Record<RequestStatus, { label: string; variant: BadgeVarian
   quoted: { label: "Quoted", variant: "warning" },
   expired: { label: "Expired", variant: "secondary" },
   declined: { label: "Declined", variant: "outline" },
+  accepted: { label: "Accepted", variant: "success" },
+  completed: { label: "Completed", variant: "success" },
+  cancelled: { label: "Cancelled", variant: "outline" },
 };
 
 export function RequestStatusBadge({ value }: { value: RequestStatus }) {
@@ -31,6 +34,7 @@ const quoteStatus: Record<QuoteStatus, { label: string; variant: BadgeVariant }>
   sent: { label: "Sent", variant: "info" },
   expired: { label: "Expired", variant: "secondary" },
   declined: { label: "Declined", variant: "outline" },
+  accepted: { label: "Accepted", variant: "success" },
 };
 
 export function QuoteStatusBadge({ value }: { value: QuoteStatus }) {

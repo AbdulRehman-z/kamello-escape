@@ -150,14 +150,17 @@ function QuoteDetails({ quote, token, onChange }: QuoteDetailsProps) {
     quote.bags === null
       ? count(quote.passengers, "passenger", "passengers")
       : `${count(quote.passengers, "passenger", "passengers")} · ${count(quote.bags, "bag", "bags")}`;
+  const accepted = quote.status === "accepted";
   return (
     <>
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance">
-          Your transfer quote, {quote.reference}
+          {accepted ? "You accepted this quote" : `Your transfer quote, ${quote.reference}`}
         </h1>
         <p className="text-base text-muted-foreground">
-          For {quote.guestName} · sent by Ka'Mello Escapes
+          {accepted
+            ? `Transfer ${quote.reference} for ${quote.guestName}`
+            : `For ${quote.guestName} · sent by Ka'Mello Escapes`}
         </p>
       </div>
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_280px] md:items-start">
@@ -197,16 +200,22 @@ function QuoteDetails({ quote, token, onChange }: QuoteDetailsProps) {
             <p className="text-2xl font-semibold tabular-nums">
               {formatMoney(quote.chargeMinor, quote.currency)} {quote.currency}
             </p>
-            <p className="text-sm text-muted-foreground">
-              Valid until {formatCalendarDate(quote.validUntil)}
-            </p>
+            {!accepted && (
+              <p className="text-sm text-muted-foreground">
+                Valid until {formatCalendarDate(quote.validUntil)}
+              </p>
+            )}
             {quote.noteToGuest && (
               <p className="text-sm whitespace-pre-line break-words">{quote.noteToGuest}</p>
             )}
             <p className="text-sm break-words">
-              To accept, email{" "}
+              {accepted ? "Questions? Email" : "To accept, email"}{" "}
               <a
-                href={`mailto:${quote.replyEmail}?subject=${encodeURIComponent(`Accept transfer quote ${quote.reference}`)}`}
+                href={`mailto:${quote.replyEmail}?subject=${encodeURIComponent(
+                  accepted
+                    ? `Transfer ${quote.reference}`
+                    : `Accept transfer quote ${quote.reference}`,
+                )}`}
                 className="font-medium underline underline-offset-4"
               >
                 {quote.replyEmail}
@@ -214,9 +223,11 @@ function QuoteDetails({ quote, token, onChange }: QuoteDetailsProps) {
               with your reference, {quote.reference}.
             </p>
           </CardContent>
-          <CardFooter>
-            <DeclineQuote token={token} onChange={onChange} />
-          </CardFooter>
+          {!accepted && (
+            <CardFooter>
+              <DeclineQuote token={token} onChange={onChange} />
+            </CardFooter>
+          )}
         </Card>
       </div>
     </>

@@ -166,6 +166,7 @@ export function transportRequestRecord(overrides: Record<string, unknown> = {}) 
     version: 1,
     declinedByName: null,
     quote: null,
+    transportBookingId: null,
     ...overrides,
   };
 }
