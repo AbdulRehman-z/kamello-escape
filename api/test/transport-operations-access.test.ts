@@ -25,6 +25,7 @@ const routes: [string, string][] = [
   ["DELETE", `/api/v1/transport/expenses/${id}`],
   ["GET", `/api/v1/transport/attachments/${id}/download`],
   ["DELETE", `/api/v1/transport/attachments/${id}`],
+  ["GET", "/api/v1/transport/summary"],
 ];
 
 let clientCookie = "";

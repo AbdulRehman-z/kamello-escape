@@ -26,6 +26,7 @@ import { guestTransportRoutes } from "./transport/guest-routes";
 import { transportAssignmentRoutes, transportLegRoutes } from "./transport/leg-routes";
 import { transportQuoteRoutes } from "./transport/quote-routes";
 import { transportRequestRoutes } from "./transport/request-routes";
+import { transportSummaryRoutes } from "./transport/summary-routes";
 
 // Hands a request to Better Auth unchanged.
 const betterAuth = (c: Context<PublicEnv>) => auth.handler(c.req.raw);
@@ -63,6 +64,7 @@ export const app = new Hono<PublicEnv>()
   .route("/api/v1/transport/assignments", transportAssignmentRoutes)
   .route("/api/v1/transport/expenses", transportExpenseRoutes)
   .route("/api/v1/transport/attachments", transportAttachmentRoutes)
+  .route("/api/v1/transport/summary", transportSummaryRoutes)
   .route("/api/v1/drivers", driverRoutes);
 
 app.onError(errorResponse);

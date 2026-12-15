@@ -25,6 +25,9 @@ export function addDays(date: string, days: number) {
 export const daysBetween = (from: string, to: string) =>
   Math.round((utcDay(to).getTime() - utcDay(from).getTime()) / DAY_MS);
 
+// The Monday of a date's week. getUTCDay() counts from Sunday, so Monday is 1.
+export const weekStart = (date: string) => addDays(date, -((utcDay(date).getUTCDay() + 6) % 7));
+
 // "Fri, Dec 18, 2026". Calendar dates have no time zone, so format them in UTC.
 export const formatDay = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
