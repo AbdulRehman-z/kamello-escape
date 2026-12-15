@@ -28,12 +28,13 @@ import {
   passengers,
   users,
 } from "../db/schema";
+import { uploadLimit } from "../files";
 import { AppError, versionConflict } from "../http/errors";
 import { likePattern, listQuery } from "../http/list";
 import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
 import { addComponent, createComponentBody, listComponents } from "./components";
-import { listDocuments, uploadDocument, uploadDocumentBody, uploadLimit } from "./documents";
+import { listDocuments, uploadDocument, uploadDocumentBody } from "./documents";
 import { addPassenger, createPassengerBody, listPassengers } from "./passengers";
 import {
   bookingArchived,

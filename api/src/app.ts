@@ -18,8 +18,10 @@ import type { PublicEnv } from "./http/types";
 import { activationRoutes } from "./invitations/activation";
 import { invitationRoutes } from "./invitations/routes";
 import { supplierRoutes } from "./suppliers/routes";
+import { transportAttachmentRoutes } from "./transport/attachments";
 import { transportBookingRoutes } from "./transport/booking-routes";
 import { driverRoutes } from "./transport/driver-routes";
+import { transportExpenseRoutes } from "./transport/expenses";
 import { guestTransportRoutes } from "./transport/guest-routes";
 import { transportAssignmentRoutes, transportLegRoutes } from "./transport/leg-routes";
 import { transportQuoteRoutes } from "./transport/quote-routes";
@@ -59,6 +61,8 @@ export const app = new Hono<PublicEnv>()
   .route("/api/v1/transport/bookings", transportBookingRoutes)
   .route("/api/v1/transport/legs", transportLegRoutes)
   .route("/api/v1/transport/assignments", transportAssignmentRoutes)
+  .route("/api/v1/transport/expenses", transportExpenseRoutes)
+  .route("/api/v1/transport/attachments", transportAttachmentRoutes)
   .route("/api/v1/drivers", driverRoutes);
 
 app.onError(errorResponse);

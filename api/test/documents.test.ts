@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { cleanFileName, detectFileType } from "../src/bookings/documents";
 import { db } from "../src/db/client";
 import { auditEvents, documents } from "../src/db/schema";
+import { cleanFileName, detectFileType } from "../src/files";
 import { storage } from "../src/storage";
 import { api, json, makeUser, signIn } from "./helpers";
 

@@ -18,6 +18,13 @@ const routes: [string, string][] = [
   ["POST", `/api/v1/transport/legs/${id}/done`],
   ["POST", `/api/v1/transport/legs/${id}/undo`],
   ["POST", `/api/v1/transport/legs/${id}/cancel`],
+  ["POST", `/api/v1/transport/bookings/${id}/complete`],
+  ["POST", `/api/v1/transport/bookings/${id}/reopen`],
+  ["POST", `/api/v1/transport/bookings/${id}/expenses`],
+  ["POST", `/api/v1/transport/bookings/${id}/attachments`],
+  ["DELETE", `/api/v1/transport/expenses/${id}`],
+  ["GET", `/api/v1/transport/attachments/${id}/download`],
+  ["DELETE", `/api/v1/transport/attachments/${id}`],
 ];
 
 let clientCookie = "";
