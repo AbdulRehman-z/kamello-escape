@@ -1,3 +1,4 @@
+import { formatClock, formatDay } from "../dates";
 import type { Email } from "./mailer";
 
 const HTML_ESCAPES: Record<string, string> = {
@@ -65,24 +66,6 @@ export type QuoteEmailInput = {
   noteToGuest: string | null;
   url: string;
 };
-
-// "Fri, Dec 18, 2026". Calendar dates have no time zone, so format them in UTC.
-const formatDay = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-
-// "14:10" becomes "2:10 PM".
-const formatClock = (time: string) =>
-  new Date(`1970-01-01T${time}:00Z`).toLocaleTimeString("en-US", {
-    timeZone: "UTC",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 
 // 17000 becomes "$170.00". Integer steps only, never floating point.
 function formatAmount(minor: number, currency: string) {

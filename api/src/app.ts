@@ -19,6 +19,7 @@ import { activationRoutes } from "./invitations/activation";
 import { invitationRoutes } from "./invitations/routes";
 import { supplierRoutes } from "./suppliers/routes";
 import { transportBookingRoutes } from "./transport/booking-routes";
+import { driverRoutes } from "./transport/driver-routes";
 import { guestTransportRoutes } from "./transport/guest-routes";
 import { transportQuoteRoutes } from "./transport/quote-routes";
 import { transportRequestRoutes } from "./transport/request-routes";
@@ -54,7 +55,8 @@ export const app = new Hono<PublicEnv>()
   .route("/api/v1/public/transport", guestTransportRoutes)
   .route("/api/v1/transport/requests", transportRequestRoutes)
   .route("/api/v1/transport/quotes", transportQuoteRoutes)
-  .route("/api/v1/transport/bookings", transportBookingRoutes);
+  .route("/api/v1/transport/bookings", transportBookingRoutes)
+  .route("/api/v1/drivers", driverRoutes);
 
 app.onError(errorResponse);
 app.notFound(routeNotFound);

@@ -1,8 +1,16 @@
 import { beforeEach, expect, test } from "bun:test";
 import { api, json, makeUser, signIn } from "./helpers";
 
+// Any id will do: the role check runs before anything is looked up.
+const id = "00000000-0000-4000-8000-000000000000";
+
 // Every Stage 3b route (spec, "Access"). Each task that adds routes adds them here.
-const routes: [string, string][] = [["POST", "/api/v1/transport/bookings"]];
+const routes: [string, string][] = [
+  ["POST", "/api/v1/transport/bookings"],
+  ["GET", "/api/v1/drivers"],
+  ["POST", "/api/v1/drivers"],
+  ["PATCH", `/api/v1/drivers/${id}`],
+];
 
 let clientCookie = "";
 beforeEach(async () => {

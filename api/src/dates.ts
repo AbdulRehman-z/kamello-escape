@@ -24,3 +24,21 @@ export function addDays(date: string, days: number) {
 // Whole days from `from` to `to`: 0 for the same day.
 export const daysBetween = (from: string, to: string) =>
   Math.round((utcDay(to).getTime() - utcDay(from).getTime()) / DAY_MS);
+
+// "Fri, Dec 18, 2026". Calendar dates have no time zone, so format them in UTC.
+export const formatDay = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+// "14:10" becomes "2:10 PM".
+export const formatClock = (time: string) =>
+  new Date(`1970-01-01T${time}:00Z`).toLocaleTimeString("en-US", {
+    timeZone: "UTC",
+    hour: "numeric",
+    minute: "2-digit",
+  });

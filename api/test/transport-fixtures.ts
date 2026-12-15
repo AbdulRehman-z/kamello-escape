@@ -83,3 +83,28 @@ export const moveLeg = (
   id: string,
   changes: { serviceDate?: string; pickupTime?: string; durationMinutes?: number },
 ) => db.update(transportLegs).set(changes).where(eq(transportLegs.id, id));
+
+export async function addDriver(staff: Staff, overrides: Record<string, unknown> = {}) {
+  const driver = await dataOf(
+    await send(staff, "POST", "/api/v1/drivers", {
+      name: "Dion Clarke",
+      phone: "+1 242 555 0202",
+      vehicle: "Chevrolet Suburban, 7 seats",
+      plate: "NP 7710",
+      ...overrides,
+    }),
+    201,
+  );
+  return { id: String(driver.id), name: String(driver.name) };
+}
+
+// Puts a driver on a leg directly, for tests that aren't about assigning.
+export const giveLeg = (
+  legId: string,
+  driverId: string,
+  changes: Partial<typeof transportLegs.$inferInsert> = {},
+) =>
+  db
+    .update(transportLegs)
+    .set({ status: "assigned", driverId, ...changes })
+    .where(eq(transportLegs.id, legId));
