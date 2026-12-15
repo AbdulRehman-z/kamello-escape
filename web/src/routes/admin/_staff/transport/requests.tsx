@@ -2,7 +2,6 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CarIcon, SearchXIcon } from "lucide-react";
 import { z } from "zod";
-import { CopyButton } from "@/components/copy-button";
 import { DatePicker } from "@/components/date-picker";
 import { PageHeader } from "@/components/page-header";
 import { Pager } from "@/components/pager";
@@ -36,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CopyFormLink } from "@/features/transport/copy-form-link";
 import {
   partyText,
   RequestStatusBadge,
@@ -97,12 +97,6 @@ const typeItems = [
   ...transferTypes.map((value) => ({ label: transferTypeLabel[value], value })),
 ];
 
-const publicFormUrl = () => `${window.location.origin}/transfer`;
-
-function CopyFormLink({ label }: { label: string }) {
-  return <CopyButton text={publicFormUrl()} label={label} copiedMessage="Form link copied." />;
-}
-
 function TransportRequestsPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -126,7 +120,7 @@ function TransportRequestsPage() {
       <PageHeader
         title="Transport requests"
         description="From the public request form. Each one is reviewed and quoted by staff."
-        actions={<CopyFormLink label="Copy public form link" />}
+        actions={<CopyFormLink />}
       />
       <TransportNav />
       <Card className="gap-0 py-0">
@@ -280,7 +274,7 @@ function RequestsTableArea({ query, filtered, onClearFilters }: TableAreaProps) 
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <CopyFormLink label="Copy public form link" />
+        <CopyFormLink />
       </EmptyContent>
     </Empty>
   );

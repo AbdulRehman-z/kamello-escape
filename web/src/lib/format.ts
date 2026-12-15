@@ -76,3 +76,24 @@ export function addDays(date: string, days: number) {
 // "Friday, December 18, 2026"
 const longDayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "full" });
 export const formatLongDay = (date: string) => longDayFormat.format(toUtcDate(date));
+
+// "Fri, Dec 18"
+const shortDayFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+export const formatShortDay = (date: string) => shortDayFormat.format(toUtcDate(date));
+
+// "Dec 18"
+const monthDayFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+});
+export const formatMonthDay = (date: string) => monthDayFormat.format(toUtcDate(date));
+
+// "2026-11" becomes "November".
+const monthNameFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long" });
+export const monthName = (month: string) => monthNameFormat.format(toUtcDate(`${month}-01`));

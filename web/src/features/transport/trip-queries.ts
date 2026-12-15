@@ -50,3 +50,10 @@ export const transferQuery = (id: string) =>
     queryFn: async () =>
       (await readJson(client.transport.bookings[":id"].$get({ param: { id } }))).data,
   });
+
+export type TransportSummary = InferResponseType<typeof client.transport.summary.$get>["data"];
+
+export const transportSummaryQuery = queryOptions({
+  queryKey: ["transport", "summary"],
+  queryFn: async () => (await readJson(client.transport.summary.$get())).data,
+});

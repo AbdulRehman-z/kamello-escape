@@ -160,13 +160,6 @@ test("a panel that fails to load offers a retry; a missing request says so", asy
   expect(await screen.findByText("We couldn't find this request")).toBeDefined();
 });
 
-test("the old address goes to the requests list", async () => {
-  api = fakeApi({ ...session, "GET /api/v1/transport/requests": list([]) });
-  const { router } = renderApp("/admin/transport");
-  await screen.findByText("No open requests");
-  expect(router.state.location.pathname).toBe("/admin/transport/requests");
-});
-
 test("accepted, completed and cancelled requests say so in the list", async () => {
   api = fakeApi({
     ...session,

@@ -1,8 +1,8 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PercentIcon, SearchXIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import { z } from "zod";
+import { FigureCard } from "@/components/figure-card";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState } from "@/components/query-states";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -25,12 +25,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { bookingTypeLabel } from "@/features/bookings/labels";
 import { CommissionNav } from "@/features/commission/commission-nav";
-import {
-  MonthBars,
-  Sparkline,
-  TripTypeDonut,
-  tripTypeSwatch,
-} from "@/features/commission/dashboard-charts";
+import { MonthBars, TripTypeDonut, tripTypeSwatch } from "@/features/commission/dashboard-charts";
 import { ExportButton } from "@/features/commission/export-button";
 import { BookingDateRange, SupplierFilter } from "@/features/commission/filters";
 import { type CommissionSummary, commissionSummaryQuery } from "@/features/commission/queries";
@@ -225,39 +220,6 @@ function Dashboard({ summary, today }: { summary: CommissionSummary; today: stri
   );
 }
 
-type FigureCardProps = {
-  label: string;
-  // As shown. When it is rounded, `exact` is what screen readers hear.
-  value: string;
-  exact?: string;
-  trend?: number[];
-  children: ReactNode;
-};
-
-function FigureCard({ label, value, exact, trend, children }: FigureCardProps) {
-  return (
-    <Card className="gap-0 py-5">
-      <CardContent className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <div className="flex items-end justify-between gap-3">
-          <p className="text-3xl font-semibold tracking-tight tabular-nums">
-            {exact ? (
-              <>
-                <span aria-hidden="true">{value}</span>
-                <span className="sr-only">{exact}</span>
-              </>
-            ) : (
-              value
-            )}
-          </p>
-          {trend && trend.length > 1 && <Sparkline values={trend} />}
-        </div>
-        <p className="text-sm text-muted-foreground">{children}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
 function MonthCard({ months, today }: { months: Month[]; today: string }) {
   const peak = months.reduce<Month | null>(
     (best, month) => (best === null || month.netMinor > best.netMinor ? month : best),
@@ -295,28 +257,31 @@ function MonthCard({ months, today }: { months: Month[]; today: string }) {
             Host share
           </li>
         </ul>
-        {/* The chart's numbers, for screen readers. */}
-        <table className="sr-only">
-          <caption>Commission by month</caption>
-          <thead>
-            <tr>
-              <th scope="col">Month</th>
-              <th scope="col">Gross</th>
-              <th scope="col">Host share</th>
-              <th scope="col">Net to Ka'Mello</th>
-            </tr>
-          </thead>
-          <tbody>
-            {months.map((month) => (
-              <tr key={month.month}>
-                <th scope="row">{monthAndYear.format(monthDate(month.month))}</th>
-                <td>{formatMoney(month.grossMinor, "USD")}</td>
-                <td>{formatMoney(month.hostMinor, "USD")}</td>
-                <td>{formatMoney(month.netMinor, "USD")}</td>
+        {/* The chart's numbers, for screen readers. A table ignores sr-only's width, so it needs the
+            div, or the page scrolls sideways on phones. */}
+        <div className="sr-only">
+          <table>
+            <caption>Commission by month</caption>
+            <thead>
+              <tr>
+                <th scope="col">Month</th>
+                <th scope="col">Gross</th>
+                <th scope="col">Host share</th>
+                <th scope="col">Net to Ka'Mello</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {months.map((month) => (
+                <tr key={month.month}>
+                  <th scope="row">{monthAndYear.format(monthDate(month.month))}</th>
+                  <td>{formatMoney(month.grossMinor, "USD")}</td>
+                  <td>{formatMoney(month.hostMinor, "USD")}</td>
+                  <td>{formatMoney(month.netMinor, "USD")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </CardContent>
     </Card>
   );

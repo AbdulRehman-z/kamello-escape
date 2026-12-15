@@ -422,3 +422,60 @@ export function transferRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+// GET /api/v1/transport/summary, with the design's own figures (p.38).
+export function transportSummaryRecord(overrides: Record<string, unknown> = {}) {
+  const week = (weekStart: string, chargeMinor = 0, pay = 0, expenses = 0) => ({
+    weekStart,
+    chargeMinor,
+    driverPayableMinor: pay,
+    expensesMinor: expenses,
+    profitMinor: chargeMinor - pay - expenses,
+    missingPay: 0,
+  });
+  const none = [0, 0, 0, 0, 0, 0, 0];
+  return {
+    currency: "USD",
+    hasAnyRequests: true,
+    requests: { open: 2, newToday: 1, quoted: 1 },
+    awaitingPayment: {
+      count: 1,
+      next: { transportBookingId: "t9", guestName: "Sophie Laurent", date: "2026-12-09" },
+    },
+    upcomingLegs: { count: 9, withoutDriver: 1, firstWithoutDriverOn: "2026-12-18" },
+    lastMonth: {
+      month: "2026-11",
+      trips: 31,
+      chargeMinor: 458000,
+      profitMinor: 166000,
+      missingPay: 0,
+      firstMissingId: null as string | null,
+    },
+    funnel: { requests: 64, quoted: 51, accepted: 37, completed: 29 },
+    pickups: [none, none, none, none, none, [2, 5, 9, 7, 2, 1, 0], [0, 0, 0, 0, 0, 0, 1]],
+    weeks: [
+      week("2026-10-12", 80000, 42000, 9000),
+      week("2026-10-19", 98000, 51000, 12000),
+      week("2026-10-26", 71000, 38000, 7000),
+      week("2026-11-02", 115000, 60000, 14000),
+      week("2026-11-09", 105000, 56000, 11000),
+      week("2026-11-16", 124000, 64000, 15000),
+      week("2026-11-23", 50000, 60000, 1000),
+      week("2026-11-30"),
+    ],
+    nextDay: {
+      date: "2026-12-18",
+      legs: [
+        dayLegRecord({
+          id: "l1",
+          pickupTime: "07:15",
+          guestName: "Andre Cartwright",
+          driver: { id: "dr1", name: "Dion Clarke" },
+          status: "assigned",
+        }),
+        dayLegRecord({ id: "l2", pickupTime: "14:10" }),
+      ],
+    } as object | null,
+    ...overrides,
+  };
+}

@@ -171,6 +171,8 @@ test("weekly revenue splits each charge into driver pay, expenses and profit", a
   // A loss: the costs are more than the charge.
   const loss = await rideOn(addDays(lastWeek, -1), { chargeMinor: 5000 });
   await giveLeg(loss.legId, dion.id, { driverPayableMinor: 6000 });
+  // No driver pay yet, so this week's profit is too high.
+  await rideOn(addDays(thisWeek, -21), { chargeMinor: 8000 });
   // Outside the eight weeks, in the future, and cancelled.
   await rideOn(addDays(thisWeek, -50));
   await rideOn(addDays(today, 1));
@@ -186,8 +188,10 @@ test("weekly revenue splits each charge into driver pay, expenses and profit", a
     driverPayableMinor: 7000,
     expensesMinor: 1700,
     profitMinor: 5300,
+    missingPay: 0,
   });
   expect(weeks[5]).toMatchObject({ chargeMinor: 5000, profitMinor: -1000 });
+  expect(weeks[4]).toMatchObject({ chargeMinor: 8000, profitMinor: 8000, missingPay: 1 });
   for (const week of weeks) {
     expect(week.driverPayableMinor + week.expensesMinor + week.profitMinor).toBe(week.chargeMinor);
   }

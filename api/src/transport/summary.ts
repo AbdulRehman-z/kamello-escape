@@ -90,6 +90,7 @@ function weeklyFigures(trips: Trip[], firstWeek: string) {
       driverPayableMinor: total(week, (trip) => trip.driverPayableMinor),
       expensesMinor: total(week, (trip) => trip.expensesMinor),
       profitMinor: total(week, (trip) => trip.profitMinor),
+      missingPay: week.filter((trip) => trip.missing > 0).length,
     };
   });
 }
