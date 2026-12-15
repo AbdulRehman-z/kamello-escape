@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { LegDirection, QuoteStatus, RequestStatus, TransferType } from "./queries";
-import type { DriverStatus, LegStatus, TransferStatus } from "./trip-queries";
+import type { DriverStatus, LegStatus, Transfer, TransferStatus } from "./trip-queries";
 
 type BadgeVariant = "success" | "info" | "warning" | "secondary" | "outline";
 
@@ -96,3 +96,21 @@ const transferStatusVariant: Record<TransferStatus, BadgeVariant> = {
 export function TransferStatusBadge({ value }: { value: TransferStatus }) {
   return <Badge variant={transferStatusVariant[value]}>{transferStatusLabel[value]}</Badge>;
 }
+
+export type ExpenseCategory = Transfer["expenses"][number]["category"];
+
+export const expenseCategories = [
+  "fuel",
+  "tolls",
+  "parking",
+  "airport_fee",
+  "other",
+] as const satisfies readonly ExpenseCategory[];
+
+export const expenseCategoryLabel: Record<ExpenseCategory, string> = {
+  fuel: "Fuel",
+  tolls: "Tolls",
+  parking: "Parking",
+  airport_fee: "Airport fee",
+  other: "Other",
+};

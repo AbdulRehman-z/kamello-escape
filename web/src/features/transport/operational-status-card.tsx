@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { FormAlert } from "@/components/form-alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -99,6 +100,15 @@ export function OperationalStatusCard({ transfer }: { transfer: Transfer }) {
           <TransferStatusBadge value={transfer.status} />
         )}
       </CardContent>
+      <CardFooter className="justify-end border-t">
+        <Link
+          to="/admin/transport/bookings/$transferId/costs"
+          params={{ transferId: transfer.id }}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Expenses and completion
+        </Link>
+      </CardFooter>
       <Dialog open={cancelling} onOpenChange={setCancelling}>
         <DialogContent>
           {cancelling && (
