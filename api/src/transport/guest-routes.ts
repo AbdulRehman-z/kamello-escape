@@ -18,7 +18,7 @@ import {
   requiredText,
   upcomingDate,
 } from "./fields";
-import { isPastValidity, legsOf, toLegDto } from "./queries";
+import { isPastValidity, legsOf, lockRequest, toLegDto } from "./queries";
 
 const emailFormat = z.email();
 const EMAIL_MESSAGE = "Enter an email like name@example.com. We send your quote there.";
@@ -119,6 +119,8 @@ async function findByToken(token: string) {
 type QuoteRow = typeof transportQuotes.$inferSelect;
 
 function guestStatus(quote: QuoteRow) {
+  // An accepted quote stays accepted after its valid-until date.
+  if (quote.status === "accepted") return "accepted" as const;
   if (quote.status === "declined") return "declined" as const;
   return isPastValidity(quote.validUntil) ? ("expired" as const) : ("sent" as const);
 }
@@ -159,6 +161,7 @@ export const guestTransportRoutes = new Hono<PublicEnv>()
     const { quote, request } = await findByToken(c.req.param("token"));
     if (guestStatus(quote) !== "sent") throw quoteClosed();
     await db.transaction(async (tx) => {
+      await lockRequest(tx, request.id);
       const now = new Date();
       // Only a quote that is still sent can be declined; a second click finds nothing to update.
       const [updated] = await tx
