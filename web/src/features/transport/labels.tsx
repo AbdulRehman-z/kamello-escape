@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { LegDirection, QuoteStatus, RequestStatus, TransferType } from "./queries";
+import type { DriverStatus } from "./trip-queries";
 
 type BadgeVariant = "success" | "info" | "warning" | "secondary" | "outline";
 
@@ -55,3 +56,14 @@ export const routeText = (request: {
 
 export const partyText = (passengers: number, bags: number | null) =>
   bags === null ? `${passengers} pax` : `${passengers} pax · ${bags} bags`;
+
+export const driverStatusLabel: Record<DriverStatus, string> = {
+  active: "Active",
+  inactive: "Inactive",
+};
+
+export function DriverStatusBadge({ value }: { value: DriverStatus }) {
+  return (
+    <Badge variant={value === "active" ? "success" : "secondary"}>{driverStatusLabel[value]}</Badge>
+  );
+}

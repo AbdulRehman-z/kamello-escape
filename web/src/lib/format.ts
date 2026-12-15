@@ -17,6 +17,15 @@ export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(is
 // "Tamika Rolle" becomes "Tamika", for greetings.
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
+// "Tamika Rolle" becomes "TR".
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
 // Calendar dates ("2027-03-14") have no time zone. Format them in UTC so the day never shifts.
 const calendarFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" });
 const toUtcDate = (date: string) => new Date(`${date}T00:00:00Z`);

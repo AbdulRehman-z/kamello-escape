@@ -34,6 +34,7 @@ import { Route as AdminStaffSettingsAccessRouteImport } from './routes/admin/_st
 import { Route as AdminStaffSuppliersIndexRouteImport } from './routes/admin/_staff/suppliers/index'
 import { Route as AdminStaffSuppliersSupplierIdRouteImport } from './routes/admin/_staff/suppliers/$supplierId'
 import { Route as AdminStaffTransportIndexRouteImport } from './routes/admin/_staff/transport/index'
+import { Route as AdminStaffTransportDriversRouteImport } from './routes/admin/_staff/transport/drivers'
 import { Route as AdminStaffTransportRequestsRouteImport } from './routes/admin/_staff/transport/requests'
 import { Route as AdminStaffBookingsBookingIdIndexRouteImport } from './routes/admin/_staff/bookings/$bookingId/index'
 import { Route as AdminStaffBookingsBookingIdDocumentsRouteImport } from './routes/admin/_staff/bookings/$bookingId/documents'
@@ -178,6 +179,12 @@ const AdminStaffTransportIndexRoute =
     path: '/transport/',
     getParentRoute: () => AdminStaffRoute,
   } as any)
+const AdminStaffTransportDriversRoute =
+  AdminStaffTransportDriversRouteImport.update({
+    id: '/transport/drivers',
+    path: '/transport/drivers',
+    getParentRoute: () => AdminStaffRoute,
+  } as any)
 const AdminStaffTransportRequestsRoute =
   AdminStaffTransportRequestsRouteImport.update({
     id: '/transport/requests',
@@ -271,6 +278,7 @@ export interface FileRoutesByFullPath {
   '/admin/commission/rules': typeof AdminStaffCommissionRulesRoute
   '/admin/settings/access': typeof AdminStaffSettingsAccessRoute
   '/admin/suppliers/$supplierId': typeof AdminStaffSuppliersSupplierIdRoute
+  '/admin/transport/drivers': typeof AdminStaffTransportDriversRoute
   '/admin/transport/requests': typeof AdminStaffTransportRequestsRoute
   '/admin/bookings/': typeof AdminStaffBookingsIndexRoute
   '/admin/clients/': typeof AdminStaffClientsIndexRoute
@@ -308,6 +316,7 @@ export interface FileRoutesByTo {
   '/admin/commission/rules': typeof AdminStaffCommissionRulesRoute
   '/admin/settings/access': typeof AdminStaffSettingsAccessRoute
   '/admin/suppliers/$supplierId': typeof AdminStaffSuppliersSupplierIdRoute
+  '/admin/transport/drivers': typeof AdminStaffTransportDriversRoute
   '/admin/transport/requests': typeof AdminStaffTransportRequestsRoute
   '/admin/bookings': typeof AdminStaffBookingsIndexRoute
   '/admin/clients': typeof AdminStaffClientsIndexRoute
@@ -348,6 +357,7 @@ export interface FileRoutesById {
   '/admin/_staff/commission/rules': typeof AdminStaffCommissionRulesRoute
   '/admin/_staff/settings/access': typeof AdminStaffSettingsAccessRoute
   '/admin/_staff/suppliers/$supplierId': typeof AdminStaffSuppliersSupplierIdRoute
+  '/admin/_staff/transport/drivers': typeof AdminStaffTransportDriversRoute
   '/admin/_staff/transport/requests': typeof AdminStaffTransportRequestsRoute
   '/admin/_staff/bookings/': typeof AdminStaffBookingsIndexRoute
   '/admin/_staff/clients/': typeof AdminStaffClientsIndexRoute
@@ -388,6 +398,7 @@ export interface FileRouteTypes {
     | '/admin/commission/rules'
     | '/admin/settings/access'
     | '/admin/suppliers/$supplierId'
+    | '/admin/transport/drivers'
     | '/admin/transport/requests'
     | '/admin/bookings/'
     | '/admin/clients/'
@@ -425,6 +436,7 @@ export interface FileRouteTypes {
     | '/admin/commission/rules'
     | '/admin/settings/access'
     | '/admin/suppliers/$supplierId'
+    | '/admin/transport/drivers'
     | '/admin/transport/requests'
     | '/admin/bookings'
     | '/admin/clients'
@@ -464,6 +476,7 @@ export interface FileRouteTypes {
     | '/admin/_staff/commission/rules'
     | '/admin/_staff/settings/access'
     | '/admin/_staff/suppliers/$supplierId'
+    | '/admin/_staff/transport/drivers'
     | '/admin/_staff/transport/requests'
     | '/admin/_staff/bookings/'
     | '/admin/_staff/clients/'
@@ -675,6 +688,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminStaffTransportIndexRouteImport
       parentRoute: typeof AdminStaffRoute
     }
+    '/admin/_staff/transport/drivers': {
+      id: '/admin/_staff/transport/drivers'
+      path: '/transport/drivers'
+      fullPath: '/admin/transport/drivers'
+      preLoaderRoute: typeof AdminStaffTransportDriversRouteImport
+      parentRoute: typeof AdminStaffRoute
+    }
     '/admin/_staff/transport/requests': {
       id: '/admin/_staff/transport/requests'
       path: '/transport/requests'
@@ -781,6 +801,7 @@ interface AdminStaffRouteChildren {
   AdminStaffCommissionRulesRoute: typeof AdminStaffCommissionRulesRoute
   AdminStaffSettingsAccessRoute: typeof AdminStaffSettingsAccessRoute
   AdminStaffSuppliersSupplierIdRoute: typeof AdminStaffSuppliersSupplierIdRoute
+  AdminStaffTransportDriversRoute: typeof AdminStaffTransportDriversRoute
   AdminStaffTransportRequestsRoute: typeof AdminStaffTransportRequestsRoute
   AdminStaffBookingsIndexRoute: typeof AdminStaffBookingsIndexRoute
   AdminStaffClientsIndexRoute: typeof AdminStaffClientsIndexRoute
@@ -808,6 +829,7 @@ const AdminStaffRouteChildren: AdminStaffRouteChildren = {
   AdminStaffCommissionRulesRoute: AdminStaffCommissionRulesRoute,
   AdminStaffSettingsAccessRoute: AdminStaffSettingsAccessRoute,
   AdminStaffSuppliersSupplierIdRoute: AdminStaffSuppliersSupplierIdRoute,
+  AdminStaffTransportDriversRoute: AdminStaffTransportDriversRoute,
   AdminStaffTransportRequestsRoute: AdminStaffTransportRequestsRoute,
   AdminStaffBookingsIndexRoute: AdminStaffBookingsIndexRoute,
   AdminStaffClientsIndexRoute: AdminStaffClientsIndexRoute,

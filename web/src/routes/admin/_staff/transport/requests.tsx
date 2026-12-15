@@ -51,6 +51,7 @@ import {
   transportRequestListQuery,
 } from "@/features/transport/queries";
 import { RequestPanel } from "@/features/transport/request-panel";
+import { TransportNav } from "@/features/transport/transport-nav";
 import { isGone } from "@/lib/api";
 import { formatCalendarDate, formatDateTime, formatTime } from "@/lib/format";
 
@@ -127,6 +128,7 @@ function TransportRequestsPage() {
         description="From the public request form. Each one is reviewed and quoted by staff."
         actions={<CopyFormLink label="Copy public form link" />}
       />
+      <TransportNav />
       <Card className="gap-0 py-0">
         <div className="flex flex-wrap items-center gap-2 p-4 md:px-6">
           <SearchBox

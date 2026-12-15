@@ -312,3 +312,19 @@ export function commissionSummaryRecord(overrides: Record<string, unknown> = {})
     ...overrides,
   };
 }
+
+// A driver as GET /api/v1/drivers lists them.
+export function driverRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "dr1",
+    name: "Dion Clarke",
+    phone: "+1 242 555 0202",
+    vehicle: "Chevrolet Suburban, 7 seats",
+    plate: "NP 7710",
+    status: "active",
+    legsThisMonth: 11,
+    nextLegOn: null,
+    version: 1,
+    ...overrides,
+  };
+}
