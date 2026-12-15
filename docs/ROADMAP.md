@@ -113,10 +113,11 @@ Commission (§4 "Commission"):
 
 Transport (§4 "Transport"):
 
-- [ ] A28 Transportation dashboard, A32 Transportation booking
-- [ ] A33 Driver management, A34 Driver assignment, A35 Expenses and completion
-- [ ] Separate arrival and return leg statuses
-- [ ] Estimated profit = client charge − driver payable − recorded expenses (internal only)
+- [x] A28 Transportation dashboard, A32 Transportation booking
+- [x] A33 Driver management, A34 Driver assignment, A35 Expenses and completion
+- [x] Separate arrival and return leg statuses
+- [x] Estimated profit = client charge − driver payable − recorded expenses (internal only)
+- Staff record a guest's acceptance on A30 until C23 takes it in Stage 4. Drivers can be assigned before payment, which is looked at again in Stage 4. Driver pay is per leg. A29 moved to /admin/transport/requests.
 
 Payment plans (§4 "Money and installments"):
 
@@ -163,7 +164,7 @@ Checkout and payments (§4 "Verification and consent", "Transaction lifecycle", 
 
 - [ ] C12 Make payment, C13 Payment authorization (consent), C17 Payer selection, C18 Third-party payer verification
 - [ ] C19 Hosted checkout, C20 Payment result, C21 Transaction history and receipt
-- [ ] C23 Transport quote and payment (guest scoped link)
+- [ ] C23 Transport quote and payment (guest scoped link). "Accept and pay" calls `acceptQuote` (`api/src/transport/acceptance.ts`); `accepted_by` then needs to allow null. Add the Paid step and payment filter to A28.
 - [ ] Gateway adapter: `createCheckout`, `verifyEvent`, `getTransaction`, `refund` (if supported), `normalizeStatus`
 - [ ] `POST /webhooks/gateway`: signature check, dedupe, async processing through pg-boss
 - [ ] Payment marked successful only after verified webhook or server status check
@@ -264,7 +265,7 @@ Handover PRD §7 "Handover and open decisions":
 - [ ] Gateway choice, merchant credentials and supported capabilities (3DS, tokenization, refunds, payer data)
 - [ ] Didit workflow and data retention
 - [ ] Currencies and tax rules
-- [ ] Cancellation and refund policy
+- [ ] Cancellation and refund policy. Includes what happens to driver pay and expenses on a cancelled transfer: Stage 3b leaves cancelled transfers out of all profit figures (decided 15 Dec 2026)
 - [ ] Consent wording and terms version
 - [ ] Reminder timing
 - [ ] Hosting and domain
