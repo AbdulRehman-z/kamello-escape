@@ -37,3 +37,16 @@ export const dayQuery = (date: string) =>
     queryKey: ["transport", "day", date],
     queryFn: async () => (await readJson(client.transport.legs.$get({ query: { date } }))).data,
   });
+
+export type Transfer = InferResponseType<(typeof client.transport.bookings)[":id"]["$get"]>["data"];
+export type TransferLeg = Transfer["legs"][number];
+export type TransferStatus = Transfer["status"];
+export type LegStatus = TransferLeg["status"];
+
+// A32 and A35. Screens say "transfer"; the API calls it a transport booking (spec, "Terms").
+export const transferQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["transport", "transfers", id],
+    queryFn: async () =>
+      (await readJson(client.transport.bookings[":id"].$get({ param: { id } }))).data,
+  });

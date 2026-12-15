@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { apiError, fakeApi, json, renderApp, signedInAs, staffUser } from "./app";
-import { listOf, transportQuoteRecord, transportRequestRecord } from "./fixtures";
+import { listOf, transferRecord, transportQuoteRecord, transportRequestRecord } from "./fixtures";
 
 let api: ReturnType<typeof fakeApi> | undefined;
 afterEach(() => api?.restore());
@@ -197,4 +197,92 @@ test("an accepted request can't be declined or requoted", async () => {
   expect((await within(panel).findAllByText("Accepted")).length).toBeGreaterThan(0);
   expect(within(panel).queryByRole("button", { name: "Decline" })).toBeNull();
   expect(within(panel).queryByRole("link", { name: "Edit quote" })).toBeNull();
+  expect(within(panel).getByRole("link", { name: "Open transfer" }).getAttribute("href")).toBe(
+    "/admin/transport/bookings/t1",
+  );
+});
+
+const quotedRequest = (quote: Record<string, unknown> = {}) => ({
+  "GET /api/v1/transport/requests": list([]),
+  "GET /api/v1/transport/requests/r1": detail({
+    status: quote.status === "expired" ? "expired" : "quoted",
+    quote: transportQuoteRecord({
+      status: "sent",
+      version: 2,
+      sentAt: "2026-12-09T15:02:00.000Z",
+      ...quote,
+    }),
+  }),
+});
+
+test("recording acceptance asks first, then opens the new transfer", async () => {
+  api = fakeApi({
+    ...session,
+    ...quotedRequest(),
+    "POST /api/v1/transport/bookings": () => json({ data: { id: "t1" } }, 201),
+    "GET /api/v1/transport/bookings/t1": () => json({ data: transferRecord() }),
+  });
+  const { router } = renderApp("/admin/transport/requests?request=r1");
+  fireEvent.click(await screen.findByRole("button", { name: "Record acceptance" }));
+  expect(await screen.findByText("Did Grace Albury accept $170.00?")).toBeDefined();
+  expect(screen.queryByText(/This quote was valid until/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Yes, they accepted" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/admin/transport/bookings/t1"));
+  expect(api.requests.find((r) => r.method === "POST")?.body).toEqual({
+    quoteId: "q1",
+    version: 2,
+  });
+});
+
+test("an expired quote can be accepted, and the dialog says it had expired", async () => {
+  api = fakeApi({
+    ...session,
+    ...quotedRequest({ status: "expired", validUntil: "2026-12-11" }),
+  });
+  renderApp("/admin/transport/requests?request=r1");
+  fireEvent.click(await screen.findByRole("button", { name: "Record acceptance" }));
+  expect(
+    await screen.findByText(
+      "This quote was valid until Dec 11, 2026. Recording acceptance keeps the $170.00 price.",
+    ),
+  ).toBeDefined();
+});
+
+test("a draft quote can't be accepted", async () => {
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/transport/requests": list([]),
+    "GET /api/v1/transport/requests/r1": detail({ quote: transportQuoteRecord() }),
+  });
+  renderApp("/admin/transport/requests?request=r1");
+  expect(await screen.findByRole("link", { name: "Edit quote" })).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Record acceptance" })).toBeNull();
+});
+
+test("a quote changed meanwhile isn't accepted, and the question shows the new price", async () => {
+  const sent = { status: "sent", sentAt: "2026-12-09T15:02:00.000Z" };
+  let theirs = false;
+  api = fakeApi({
+    ...session,
+    "GET /api/v1/transport/requests": list([]),
+    "GET /api/v1/transport/requests/r1": () =>
+      detail({
+        status: "quoted",
+        quote: transportQuoteRecord(
+          theirs ? { ...sent, version: 3, chargeMinor: 19000 } : { ...sent, version: 2 },
+        ),
+      })(),
+    "POST /api/v1/transport/bookings": () => {
+      theirs = true;
+      return apiError(409, "VERSION_CONFLICT", "Someone else changed this record.");
+    },
+  });
+  renderApp("/admin/transport/requests?request=r1");
+  fireEvent.click(await screen.findByRole("button", { name: "Record acceptance" }));
+  const yes = await screen.findByRole("button", { name: "Yes, they accepted" });
+  fireEvent.click(yes);
+  fireEvent.click(yes);
+  expect(await screen.findByText("Did Grace Albury accept $190.00?")).toBeDefined();
+  expect(screen.getByText("The acceptance wasn't recorded")).toBeDefined();
+  expect(api.requests.filter((r) => r.method === "POST")).toHaveLength(1);
 });

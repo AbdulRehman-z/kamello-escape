@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { LegDirection, QuoteStatus, RequestStatus, TransferType } from "./queries";
-import type { DriverStatus } from "./trip-queries";
+import type { DriverStatus, LegStatus, TransferStatus } from "./trip-queries";
 
 type BadgeVariant = "success" | "info" | "warning" | "secondary" | "outline";
 
@@ -66,4 +66,33 @@ export function DriverStatusBadge({ value }: { value: DriverStatus }) {
   return (
     <Badge variant={value === "active" ? "success" : "secondary"}>{driverStatusLabel[value]}</Badge>
   );
+}
+
+const legStatus: Record<LegStatus, { label: string; variant: BadgeVariant }> = {
+  pending: { label: "Pending", variant: "warning" },
+  assigned: { label: "Assigned", variant: "info" },
+  completed: { label: "Done", variant: "success" },
+  cancelled: { label: "Cancelled", variant: "outline" },
+};
+
+export function LegStatusBadge({ value }: { value: LegStatus }) {
+  return <Badge variant={legStatus[value].variant}>{legStatus[value].label}</Badge>;
+}
+
+export const transferStatusLabel: Record<TransferStatus, string> = {
+  scheduled: "Scheduled",
+  in_progress: "In progress",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
+
+const transferStatusVariant: Record<TransferStatus, BadgeVariant> = {
+  scheduled: "info",
+  in_progress: "warning",
+  completed: "success",
+  cancelled: "outline",
+};
+
+export function TransferStatusBadge({ value }: { value: TransferStatus }) {
+  return <Badge variant={transferStatusVariant[value]}>{transferStatusLabel[value]}</Badge>;
 }

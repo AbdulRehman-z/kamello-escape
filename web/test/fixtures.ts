@@ -351,3 +351,74 @@ export function dayLegRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+// One leg of a transfer, as GET /api/v1/transport/bookings/:id returns it.
+export function transferLegRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "l1",
+    version: 1,
+    direction: "arrival",
+    serviceDate: "2026-03-14",
+    pickupTime: "14:10",
+    durationMinutes: 60,
+    pickup: "LPIA arrivals",
+    dropoff: "Westwind Villas, Cable Beach",
+    status: "assigned",
+    driver: {
+      id: "dr1",
+      name: "Dion Clarke",
+      vehicle: "Chevrolet Suburban, 7 seats",
+      plate: "NP 7710",
+    } as object | null,
+    note: null as string | null,
+    driverPayableMinor: null as number | null,
+    ...overrides,
+  };
+}
+
+// Grace's transfer: the arrival (Mar 14, 2026) has Dion; the return (Mar 19) has no driver yet.
+// The dates are in the past, so both legs can be marked done.
+export function transferRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "t1",
+    version: 1,
+    status: "scheduled",
+    reference: "TR-1031",
+    requestId: "r1",
+    guestName: "Grace Albury",
+    transferType: "round_trip",
+    pickup: "LPIA",
+    dropoff: "Westwind Villas, Cable Beach",
+    passengers: 4,
+    bags: 6,
+    requestedAt: "2026-03-01T13:52:00.000Z",
+    quoteSentAt: "2026-03-01T20:02:00.000Z",
+    acceptedAt: "2026-03-02T14:30:00.000Z",
+    acceptedByName: "Simone Knowles",
+    chargeMinor: 14000,
+    currency: "USD",
+    legs: [
+      transferLegRecord(),
+      transferLegRecord({
+        id: "l2",
+        direction: "departure",
+        serviceDate: "2026-03-19",
+        pickupTime: "11:00",
+        pickup: "Westwind Villas, Cable Beach",
+        dropoff: "LPIA departures",
+        status: "pending",
+        driver: null,
+      }),
+    ],
+    tripBooking: null as object | null,
+    expenses: [] as object[],
+    attachments: [] as object[],
+    figures: { driverPayableMinor: 0, expensesMinor: 0, profitMinor: 14000, missingPayables: 2 },
+    completedOn: null as string | null,
+    completionNotes: null as string | null,
+    cancelledAt: null as string | null,
+    cancelledByName: null as string | null,
+    cancelReason: null as string | null,
+    ...overrides,
+  };
+}
