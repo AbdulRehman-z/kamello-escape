@@ -65,3 +65,14 @@ export function sixMonthsStart(today: string) {
   const month = Number(today.slice(5, 7));
   return new Date(Date.UTC(year, month - 6, 1)).toISOString().slice(0, 10);
 }
+
+// The calendar date `days` after `date`. Negative goes back.
+export function addDays(date: string, days: number) {
+  const day = toUtcDate(date);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+// "Friday, December 18, 2026"
+const longDayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "full" });
+export const formatLongDay = (date: string) => longDayFormat.format(toUtcDate(date));

@@ -328,3 +328,26 @@ export function driverRecord(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+// A ride as GET /api/v1/transport/legs lists it.
+export function dayLegRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "l1",
+    version: 1,
+    transportBookingId: "t1",
+    reference: "TR-1031",
+    guestName: "Grace Albury",
+    passengers: 4,
+    direction: "arrival",
+    serviceDate: "2027-03-14",
+    pickupTime: "14:10",
+    durationMinutes: 60,
+    pickup: "LPIA arrivals",
+    dropoff: "Westwind Villas, Cable Beach",
+    status: "pending",
+    driver: null as { id: string; name: string } | null,
+    note: null as string | null,
+    driverPayableMinor: null as number | null,
+    ...overrides,
+  };
+}

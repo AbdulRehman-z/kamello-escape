@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 const pages = [
   { to: "/admin/transport/requests", label: "Requests" },
+  { to: "/admin/transport/assignment", label: "Assignment" },
   { to: "/admin/transport/drivers", label: "Drivers" },
 ] as const;
 

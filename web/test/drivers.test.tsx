@@ -102,6 +102,11 @@ test("a driver with upcoming legs stays active, and the dialog says why", async 
   fireEvent.click(within(dialog).getByLabelText("Inactive"));
   fireEvent.click(within(dialog).getByRole("button", { name: "Save driver" }));
   expect(await within(dialog).findByText(message)).toBeDefined();
+  expect(
+    within(dialog)
+      .getByRole("link", { name: "Open Mar 14, 2027 in Assignment" })
+      .getAttribute("href"),
+  ).toBe("/admin/transport/assignment?date=2027-03-14");
 });
 
 test("a refused save scrolls its message into view", async () => {

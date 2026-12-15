@@ -28,3 +28,12 @@ export const driverListQuery = (search: DriverListSearch) =>
       ),
     placeholderData: keepPreviousData,
   });
+
+export type TransportDay = InferResponseType<typeof client.transport.legs.$get>["data"];
+export type DayLeg = TransportDay["legs"][number];
+
+export const dayQuery = (date: string) =>
+  queryOptions({
+    queryKey: ["transport", "day", date],
+    queryFn: async () => (await readJson(client.transport.legs.$get({ query: { date } }))).data,
+  });

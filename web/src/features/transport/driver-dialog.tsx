@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { ConflictNotice, plainValue } from "@/components/conflict-notice";
@@ -22,6 +23,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiError, client, fieldError, readJson } from "@/lib/api";
 import { type ConflictMerge, useConflictMerge } from "@/lib/conflict";
 import { readText, requireValues, useFocusFirstInvalid } from "@/lib/form";
+import { formatCalendarDate } from "@/lib/format";
 import { driverStatusLabel } from "./labels";
 import { refreshTransport } from "./queries";
 import type { DriverDto, DriverStatus } from "./trip-queries";
@@ -171,6 +173,17 @@ function DriverForm({ driver, merge, onDone }: DriverFormProps) {
           error={mutation.error}
           conflict={{ subject: "driver", onReload: () => refreshTransport(queryClient) }}
         />
+        {driver?.nextLegOn &&
+          mutation.error instanceof ApiError &&
+          mutation.error.code === "DRIVER_HAS_LEGS" && (
+            <Link
+              to="/admin/transport/assignment"
+              search={{ date: driver.nextLegOn }}
+              className="w-fit font-medium underline underline-offset-4"
+            >
+              Open {formatCalendarDate(driver.nextLegOn)} in Assignment
+            </Link>
+          )}
         <Field data-invalid={Boolean(error("name"))}>
           <FieldLabel htmlFor="driver-name">Full name</FieldLabel>
           <Input
