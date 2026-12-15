@@ -12,6 +12,12 @@ const routes: [string, string][] = [
   ["PATCH", `/api/v1/drivers/${id}`],
   ["GET", "/api/v1/transport/legs?date=2026-12-18"],
   ["POST", "/api/v1/transport/assignments"],
+  ["GET", `/api/v1/transport/bookings/${id}`],
+  ["PATCH", `/api/v1/transport/bookings/${id}`],
+  ["POST", `/api/v1/transport/bookings/${id}/cancel`],
+  ["POST", `/api/v1/transport/legs/${id}/done`],
+  ["POST", `/api/v1/transport/legs/${id}/undo`],
+  ["POST", `/api/v1/transport/legs/${id}/cancel`],
 ];
 
 let clientCookie = "";
