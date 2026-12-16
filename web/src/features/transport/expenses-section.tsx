@@ -47,9 +47,9 @@ export function ExpensesSection({ transfer, editable }: SectionProps) {
   const queryClient = useQueryClient();
   return (
     <section aria-labelledby="expenses-title" className="flex flex-col gap-3">
-      <h3 id="expenses-title" className="font-semibold">
+      <h2 id="expenses-title" className="font-semibold">
         Expenses
-      </h3>
+      </h2>
       {transfer.expenses.length === 0 ? (
         <p className="text-muted-foreground">No expenses yet.</p>
       ) : (

@@ -43,6 +43,7 @@ test("profit follows the driver pay as staff type, and says what is missing", as
   api = fakeApi({ ...session, [DETAIL]: transfer() });
   renderApp(URL);
   expect(await screen.findByRole("heading", { name: "Expenses and completion" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "Expenses", level: 2 })).toBeDefined();
   expect(within(profit()).getByText("Internal")).toBeDefined();
   expect(
     within(profit()).getByText("Driver payable is missing for 2 legs, so this will drop."),
