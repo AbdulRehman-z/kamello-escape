@@ -120,7 +120,7 @@ test("sending by email says so and goes back to the request", async () => {
   await screen.findByRole("heading", { name: "Edit quote" });
   fireEvent.click(screen.getByRole("button", { name: "Send quote" }));
   expect(await screen.findByText("Quote emailed to Grace Albury.")).toBeDefined();
-  await waitFor(() => expect(router.state.location.pathname).toBe("/admin/transport"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/admin/transport/requests"));
   expect(router.state.location.search).toMatchObject({ request: "r1" });
   expect(api.requests.find((r) => r.path.endsWith("/send"))?.body).toEqual({
     method: "email",
@@ -193,4 +193,20 @@ test("a double click on Save draft posts one quote", async () => {
     await screen.findByText("Quote saved as a draft. The guest sees nothing until you send it."),
   ).toBeDefined();
   expect(api.requests.filter((r) => r.method === "POST").length).toBe(1);
+});
+
+test("an accepted quote is read only", async () => {
+  api = fakeApi({
+    ...session,
+    [DETAIL]: detail({
+      status: "accepted",
+      transportBookingId: "t1",
+      quote: transportQuoteRecord({ status: "accepted" }),
+    }),
+  });
+  renderApp("/admin/transport/r1/quote");
+  expect(
+    await screen.findByText("The guest accepted this quote, so it can't be changed."),
+  ).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
 });

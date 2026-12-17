@@ -5,19 +5,27 @@ import { writeAudit } from "../audit";
 import { requireStaff } from "../auth/require-role";
 import { parseId } from "../clients/queries";
 import { db } from "../db/client";
-import { transferType, transportQuotes, transportRequests } from "../db/schema";
+import { transferType, transportBookings, transportQuotes, transportRequests } from "../db/schema";
 import { AppError, versionConflict } from "../http/errors";
 import { likePattern, listQuery, offset, pageMeta } from "../http/list";
 import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
-import { displayStatusSql, findRequest, requestDetail, toRequestDto } from "./queries";
+import {
+  displayStatusSql,
+  lockRequest,
+  requestAccepted,
+  requestDetail,
+  toRequestDto,
+} from "./queries";
 
 // The service date: the arrival, or the departure for a departure-only request.
 const serviceDate = sql`COALESCE(${transportRequests.arrivalDate}, ${transportRequests.departureDate})`;
 
 const listParams = listQuery.extend({
   // "open" means waiting on staff or the guest: new, or quoted and not expired.
-  status: z.enum(["open", "new", "quoted", "expired", "declined"]).optional(),
+  status: z
+    .enum(["open", "new", "quoted", "expired", "declined", "accepted", "completed", "cancelled"])
+    .optional(),
   type: z.enum(transferType.enumValues).optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
@@ -58,6 +66,7 @@ export const transportRequestRoutes = new Hono<StaffEnv>()
         .select({ request: transportRequests, status: displayStatusSql })
         .from(transportRequests)
         .leftJoin(transportQuotes, eq(transportQuotes.requestId, transportRequests.id))
+        .leftJoin(transportBookings, eq(transportBookings.quoteId, transportQuotes.id))
         .where(where)
         .orderBy(desc(transportRequests.createdAt), desc(transportRequests.id))
         .limit(limit)
@@ -66,6 +75,7 @@ export const transportRequestRoutes = new Hono<StaffEnv>()
         .select({ total: count() })
         .from(transportRequests)
         .leftJoin(transportQuotes, eq(transportQuotes.requestId, transportRequests.id))
+        .leftJoin(transportBookings, eq(transportBookings.quoteId, transportQuotes.id))
         .where(where),
     ]);
     return c.json({
@@ -81,8 +91,9 @@ export const transportRequestRoutes = new Hono<StaffEnv>()
     const { version } = c.req.valid("json");
     const actor = c.get("user");
     await db.transaction(async (tx) => {
-      const current = await findRequest(id, tx);
+      const current = await lockRequest(tx, id);
       if (current.status === "declined") throw alreadyDeclined();
+      if (current.status === "accepted") throw requestAccepted();
       const now = new Date();
       const [updated] = await tx
         .update(transportRequests)

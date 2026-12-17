@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { SearchXIcon } from "lucide-react";
 import { useState } from "react";
+import { ConfirmButton } from "@/components/confirm-button";
 import { DetailList, DetailSection } from "@/components/detail-list";
 import { ErrorState } from "@/components/query-states";
 import {
@@ -37,8 +38,13 @@ import { toast } from "@/components/ui/toast";
 import { client, isGone, readJson } from "@/lib/api";
 import { formatCalendarDate, formatDateTime, formatTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
-import { QuoteStatusBadge, RequestStatusBadge, transferTypeLabel } from "./labels";
-import { refreshTransport, type TransportRequestDetail, transportRequestQuery } from "./queries";
+import { legLabel, QuoteStatusBadge, RequestStatusBadge, transferTypeLabel } from "./labels";
+import {
+  refreshTransport,
+  type TransportQuote,
+  type TransportRequestDetail,
+  transportRequestQuery,
+} from "./queries";
 
 type RequestPanelProps = { requestId: string | undefined; onClose: () => void };
 
@@ -202,16 +208,27 @@ function RequestDetails({ request }: { request: TransportRequestDetail }) {
             Declined{request.declinedAt ? ` ${formatDateTime(request.declinedAt)}` : ""} by{" "}
             {request.declinedByName ?? "the guest"}.
           </p>
+        ) : request.transportBookingId ? (
+          <Link
+            to="/admin/transport/bookings/$transferId"
+            params={{ transferId: request.transportBookingId }}
+            className={buttonVariants()}
+          >
+            Open transfer
+          </Link>
         ) : (
           <>
             <DeclineButton request={request} />
             <Link
               to="/admin/transport/$requestId/quote"
               params={{ requestId: request.id }}
-              className={buttonVariants()}
+              className={buttonVariants({ variant: quote?.sentAt ? "outline" : "default" })}
             >
               {quote ? "Edit quote" : "Create quote"}
             </Link>
+            {quote && (quote.status === "sent" || quote.status === "expired") && (
+              <RecordAcceptance request={request} quote={quote} />
+            )}
           </>
         )}
       </SheetFooter>
@@ -267,5 +284,58 @@ function DeclineButton({ request }: { request: TransportRequestDetail }) {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+// Until Stage 4 lets guests accept on C23, they tell Ka'Mello and staff record it here.
+function RecordAcceptance({
+  request,
+  quote,
+}: {
+  request: TransportRequestDetail;
+  quote: TransportQuote;
+}) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const charge = formatMoney(quote.chargeMinor, quote.currency);
+  const record = async () => {
+    const { data } = await readJson(
+      client.transport.bookings.$post({ json: { quoteId: quote.id, version: quote.version } }),
+    );
+    toast.add({ type: "success", title: "Acceptance recorded. Now assign the drivers." });
+    await navigate({
+      to: "/admin/transport/bookings/$transferId",
+      params: { transferId: data.id },
+    });
+  };
+  return (
+    <ConfirmButton
+      variant="default"
+      title={`Did ${request.guestName} accept ${charge}?`}
+      description={
+        <>
+          <p>Do this once the guest has told you they accept. The quote can't be changed after.</p>
+          <ul className="list-disc pl-4">
+            {quote.legs.map((leg) => (
+              <li key={leg.direction}>
+                {legLabel(leg.direction, quote.legs.length)}: {formatCalendarDate(leg.serviceDate)},{" "}
+                {formatTime(leg.pickupTime)}
+              </li>
+            ))}
+          </ul>
+          {quote.status === "expired" && (
+            <p className="font-medium text-foreground">
+              {`This quote was valid until ${formatCalendarDate(quote.validUntil)}. Recording acceptance keeps the ${charge} price.`}
+            </p>
+          )}
+        </>
+      }
+      confirm="Yes, they accepted"
+      action={record}
+      refresh={() => refreshTransport(queryClient)}
+      failure="The acceptance wasn't recorded"
+    >
+      Record acceptance
+    </ConfirmButton>
   );
 }

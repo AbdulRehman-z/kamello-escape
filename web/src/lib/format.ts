@@ -17,6 +17,15 @@ export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(is
 // "Tamika Rolle" becomes "Tamika", for greetings.
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
+// "Tamika Rolle" becomes "TR".
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
 // Calendar dates ("2027-03-14") have no time zone. Format them in UTC so the day never shifts.
 const calendarFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" });
 const toUtcDate = (date: string) => new Date(`${date}T00:00:00Z`);
@@ -56,3 +65,35 @@ export function sixMonthsStart(today: string) {
   const month = Number(today.slice(5, 7));
   return new Date(Date.UTC(year, month - 6, 1)).toISOString().slice(0, 10);
 }
+
+// The calendar date `days` after `date`. Negative goes back.
+export function addDays(date: string, days: number) {
+  const day = toUtcDate(date);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+// "Friday, December 18, 2026"
+const longDayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "full" });
+export const formatLongDay = (date: string) => longDayFormat.format(toUtcDate(date));
+
+// "Fri, Dec 18"
+const shortDayFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+export const formatShortDay = (date: string) => shortDayFormat.format(toUtcDate(date));
+
+// "Dec 18"
+const monthDayFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+});
+export const formatMonthDay = (date: string) => monthDayFormat.format(toUtcDate(date));
+
+// "2026-11" becomes "November".
+const monthNameFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long" });
+export const monthName = (month: string) => monthNameFormat.format(toUtcDate(`${month}-01`));

@@ -30,7 +30,7 @@ function QuotePage() {
   const { requestId } = Route.useParams();
   const query = useQuery(transportRequestQuery(requestId));
   const back = (
-    <BackLink to="/admin/transport" search={{ request: requestId }}>
+    <BackLink to="/admin/transport/requests" search={{ request: requestId }}>
       Back to the request
     </BackLink>
   );
@@ -64,7 +64,10 @@ function QuotePage() {
                   <EmptyDescription>Go back to the list and pick another one.</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
-                  <Link to="/admin/transport" className={buttonVariants({ variant: "outline" })}>
+                  <Link
+                    to="/admin/transport/requests"
+                    className={buttonVariants({ variant: "outline" })}
+                  >
                     Go to requests
                   </Link>
                 </EmptyContent>
@@ -78,15 +81,19 @@ function QuotePage() {
 
   const request = query.data;
   const description = `${request.reference} · ${request.guestName} · ${transferTypeLabel[request.transferType].toLowerCase()}`;
-  if (request.status === "declined") {
+  const closed =
+    request.status === "declined"
+      ? "This request was declined, so its quote can't be changed."
+      : request.transportBookingId
+        ? "The guest accepted this quote, so it can't be changed."
+        : null;
+  if (closed) {
     return (
       <>
         <PageHeader back={back} title="Quote" description={description} />
         <Alert>
           <InfoIcon />
-          <AlertDescription>
-            This request was declined, so its quote can't be changed.
-          </AlertDescription>
+          <AlertDescription>{closed}</AlertDescription>
         </Alert>
       </>
     );

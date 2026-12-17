@@ -24,11 +24,12 @@ import type { StaffEnv } from "../http/types";
 import { validate } from "../http/validate";
 import { localTime, optionalText, requiredText, upcomingDate } from "./fields";
 import {
-  findQuote,
   findQuoteWithLegs,
-  findRequest,
   isPastValidity,
   legsFor,
+  lockRequest,
+  lockRequestOfQuote,
+  quoteAccepted,
   toQuoteDto,
 } from "./queries";
 
@@ -117,7 +118,7 @@ export const transportQuoteRoutes = new Hono<StaffEnv>()
     const actor = c.get("user");
     try {
       await db.transaction(async (tx) => {
-        const request = await findRequest(requestId, tx);
+        const request = await lockRequest(tx, requestId);
         if (request.status === "declined") throw requestDeclined();
         if (await findQuoteWithLegs(requestId, tx)) throw quoteExists();
         requireMatchingLegs(request.transferType, legs);
@@ -147,9 +148,9 @@ export const transportQuoteRoutes = new Hono<StaffEnv>()
     const { version, legs, ...fields } = c.req.valid("json");
     const actor = c.get("user");
     const requestId = await db.transaction(async (tx) => {
-      const quote = await findQuote(id, tx);
+      const { request, quote } = await lockRequestOfQuote(tx, id);
       if (quote.status === "declined") throw quoteDeclined();
-      const request = await findRequest(quote.requestId, tx);
+      if (quote.status === "accepted") throw quoteAccepted();
       requireMatchingLegs(request.transferType, legs);
       const wasSent = quote.status === "sent";
       // Any edit returns the quote to draft and cancels the guest's link, so the guest never
@@ -191,10 +192,10 @@ export const transportQuoteRoutes = new Hono<StaffEnv>()
     const { method, version } = c.req.valid("json");
     const actor = c.get("user");
     const { request, token } = await db.transaction(async (tx) => {
-      const quote = await findQuote(id, tx);
+      const { request: found, quote } = await lockRequestOfQuote(tx, id);
       if (quote.status === "declined") throw quoteDeclined();
+      if (quote.status === "accepted") throw quoteAccepted();
       if (isPastValidity(quote.validUntil)) throw validityPassed();
-      const found = await findRequest(quote.requestId, tx);
       // Every send makes a new link, which cancels any earlier one.
       const link = newToken();
       const [updated] = await tx

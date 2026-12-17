@@ -42,7 +42,7 @@ export function AddRuleDialog({ onAdded }: { onAdded: (ruleId: string) => void }
         Add rule
       </DialogTrigger>
       {/* The form scrolls between a fixed header and footer when the screen is short. */}
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-xl">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-2xl">
         {open && (
           <AddRuleForm
             onDone={(ruleId) => {

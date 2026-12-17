@@ -1,15 +1,4 @@
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  LabelList,
-  Pie,
-  PieChart,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, Pie, PieChart, XAxis, YAxis } from "recharts";
 import {
   type ChartConfig,
   ChartContainer,
@@ -72,37 +61,6 @@ export function MonthBars({ data }: { data: MonthPoint[] }) {
           />
         </Bar>
       </BarChart>
-    </ChartContainer>
-  );
-}
-
-const sparkConfig = { value: { label: "Amount", color: "var(--chart-1)" } } satisfies ChartConfig;
-
-// The small trend line on a figure card.
-export function Sparkline({ values }: { values: number[] }) {
-  const data = values.map((value, index) => ({ index, value }));
-  return (
-    <ChartContainer
-      config={sparkConfig}
-      className="aspect-auto h-10 w-24"
-      initialDimension={{ width: 96, height: 40 }}
-      aria-hidden="true"
-    >
-      <AreaChart
-        data={data}
-        accessibilityLayer={false}
-        margin={{ top: 2, right: 0, bottom: 2, left: 0 }}
-      >
-        <Area
-          dataKey="value"
-          type="monotone"
-          stroke="var(--color-value)"
-          strokeWidth={1.5}
-          fill="var(--color-value)"
-          fillOpacity={0.15}
-          isAnimationActive={false}
-        />
-      </AreaChart>
     </ChartContainer>
   );
 }

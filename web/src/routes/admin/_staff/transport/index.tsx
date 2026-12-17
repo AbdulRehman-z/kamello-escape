@@ -1,14 +1,11 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CarIcon, SearchXIcon } from "lucide-react";
-import { z } from "zod";
-import { CopyButton } from "@/components/copy-button";
-import { DatePicker } from "@/components/date-picker";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CarIcon } from "lucide-react";
+import { FigureCard } from "@/components/figure-card";
+import { InternalBadge } from "@/components/internal-badge";
 import { PageHeader } from "@/components/page-header";
-import { Pager } from "@/components/pager";
 import { ErrorState } from "@/components/query-states";
-import { SearchBox } from "@/components/search-box";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Empty,
@@ -18,327 +15,181 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CopyFormLink } from "@/features/transport/copy-form-link";
+import { marginPercent } from "@/features/transport/costs";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  partyText,
-  RequestStatusBadge,
-  routeText,
-  transferTypeLabel,
-  transferTypes,
-} from "@/features/transport/labels";
-import {
-  TRANSPORT_PAGE_SIZE,
-  type TransportListSearch,
-  type TransportRequestList,
-  type TransportRequestListItem,
-  transportRequestListQuery,
-} from "@/features/transport/queries";
-import { RequestPanel } from "@/features/transport/request-panel";
+  FunnelCard,
+  NextLegsCard,
+  PickupsCard,
+  tripsWithoutPay,
+  WeeksCard,
+} from "@/features/transport/dashboard-cards";
+import { TransportNav } from "@/features/transport/transport-nav";
+import { type TransportSummary, transportSummaryQuery } from "@/features/transport/trip-queries";
 import { isGone } from "@/lib/api";
-import { formatCalendarDate, formatDateTime, formatTime } from "@/lib/format";
+import { formatCalendarDate, monthName } from "@/lib/format";
+import { formatMoney } from "@/lib/money";
 
-const statusFilters = ["all", "open", "new", "quoted", "expired", "declined"] as const;
-
-// A29 Transportation requests, with A30 opened over it by ?request=<id>.
+// A28 Transportation dashboard (design p.38).
 export const Route = createFileRoute("/admin/_staff/transport/")({
-  validateSearch: z.object({
-    page: z.number().int().min(1).catch(1).default(1),
-    q: z.string().trim().min(1).max(200).optional().catch(undefined),
-    status: z.enum(statusFilters).catch("open").default("open"),
-    type: z.enum(transferTypes).optional().catch(undefined),
-    from: z.iso.date().optional().catch(undefined),
-    to: z.iso.date().optional().catch(undefined),
-    request: z.string().optional().catch(undefined),
-  }),
-  component: TransportRequestsPage,
+  component: TransportDashboardPage,
 });
 
-const statusItems = [
-  { label: "All statuses", value: "all" },
-  { label: "Open", value: "open" },
-  { label: "New", value: "new" },
-  { label: "Quoted", value: "quoted" },
-  { label: "Expired", value: "expired" },
-  { label: "Declined", value: "declined" },
-];
-const typeItems = [
-  { label: "All types", value: null },
-  ...transferTypes.map((value) => ({ label: transferTypeLabel[value], value })),
-];
-
-const publicFormUrl = () => `${window.location.origin}/transfer`;
-
-function CopyFormLink({ label }: { label: string }) {
-  return <CopyButton text={publicFormUrl()} label={label} copiedMessage="Form link copied." />;
-}
-
-function TransportRequestsPage() {
-  const search = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
-  const listSearch: TransportListSearch = {
-    page: search.page,
-    q: search.q,
-    status: search.status,
-    type: search.type,
-    from: search.from,
-    to: search.to,
-  };
-  const requests = useQuery(transportRequestListQuery(listSearch));
-  const setSearch = (next: Partial<TransportListSearch>) =>
-    navigate({ search: (previous) => ({ ...previous, page: 1, ...next }), replace: true });
-  const filtered = Boolean(
-    search.q || search.status !== "open" || search.type || search.from || search.to,
-  );
-
+function TransportDashboardPage() {
+  const summary = useQuery(transportSummaryQuery);
   return (
     <>
       <PageHeader
-        title="Transport requests"
-        description="From the public request form. Each one is reviewed and quoted by staff."
-        actions={<CopyFormLink label="Copy public form link" />}
-      />
-      <Card className="gap-0 py-0">
-        <div className="flex flex-wrap items-center gap-2 p-4 md:px-6">
-          <SearchBox
-            value={search.q ?? ""}
-            onSearch={(q) => setSearch({ q: q || undefined })}
-            label="Search requests by name, email or reference"
-            placeholder="Search name, email or reference"
-          />
-          <Select
-            items={statusItems}
-            value={search.status}
-            onValueChange={(value) =>
-              setSearch({ status: statusFilters.find((s) => s === value) ?? "open" })
-            }
-          >
-            <SelectTrigger aria-label="Status" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {statusItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <Select
-            items={typeItems}
-            value={search.type ?? null}
-            onValueChange={(value) => setSearch({ type: transferTypes.find((t) => t === value) })}
-          >
-            <SelectTrigger aria-label="Type" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {typeItems.map((item) => (
-                  <SelectItem key={item.label} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          {/* Wraps on phones, where the two date fields don't fit beside each other. */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor="from" className="whitespace-nowrap text-muted-foreground">
-              Service from
-            </Label>
-            <DatePicker
-              id="from"
-              className="w-40"
-              placeholder="Any date"
-              value={search.from ?? ""}
-              onChange={(value) => setSearch({ from: value || undefined })}
-            />
-            <Label htmlFor="to" className="text-muted-foreground">
-              to
-            </Label>
-            <DatePicker
-              id="to"
-              className="w-40"
-              placeholder="Any date"
-              value={search.to ?? ""}
-              onChange={(value) => setSearch({ to: value || undefined })}
-            />
-          </div>
-        </div>
-        <RequestsTableArea
-          query={requests}
-          filtered={filtered}
-          onClearFilters={() =>
-            setSearch({
-              q: undefined,
-              status: "open",
-              type: undefined,
-              from: undefined,
-              to: undefined,
-            })
-          }
-        />
-        {requests.data && requests.data.meta.total > 0 && (
-          <Pager
-            page={search.page}
-            pageSize={TRANSPORT_PAGE_SIZE}
-            total={requests.data.meta.total}
-            onPageChange={(page) => navigate({ search: (previous) => ({ ...previous, page }) })}
-          />
-        )}
-      </Card>
-      <RequestPanel
-        requestId={search.request}
-        onClose={() =>
-          navigate({ search: (previous) => ({ ...previous, request: undefined }), replace: true })
+        title="Transportation"
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            Airport transfers. Quotes, drivers and costs are managed by staff.
+            <InternalBadge />
+          </span>
+        }
+        actions={
+          <Link to="/admin/transport/requests" className={buttonVariants()}>
+            Requests
+          </Link>
         }
       />
+      <TransportNav />
+      <DashboardBody query={summary} />
     </>
   );
 }
 
-type TableAreaProps = {
-  query: UseQueryResult<TransportRequestList>;
-  filtered: boolean;
-  onClearFilters: () => void;
-};
-
-function RequestsTableArea({ query, filtered, onClearFilters }: TableAreaProps) {
-  if (query.isPending) return <RequestsTable rows={null} />;
+function DashboardBody({ query }: { query: UseQueryResult<TransportSummary> }) {
+  if (query.isPending) return <DashboardSkeleton />;
   if (query.isLoadingError || (query.isRefetchError && isGone(query.error))) {
     return (
-      <ErrorState
-        error={query.error}
-        title="Requests didn't load"
-        onRetry={() => query.refetch()}
-      />
+      <Card>
+        <ErrorState
+          error={query.error}
+          title="Transport figures didn't load"
+          onRetry={() => query.refetch()}
+        />
+      </Card>
     );
   }
-  if (query.data.data.length > 0) return <RequestsTable rows={query.data.data} />;
-  if (filtered) {
+  const summary = query.data;
+  if (!summary.hasAnyRequests) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <SearchXIcon />
-          </EmptyMedia>
-          <EmptyTitle>No requests match</EmptyTitle>
-          <EmptyDescription>Try another search, or clear the filters.</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button variant="outline" onClick={onClearFilters}>
-            Clear filters
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <Card>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <CarIcon />
+            </EmptyMedia>
+            <EmptyTitle>No transport activity yet</EmptyTitle>
+            <EmptyDescription>Guest requests from the public form appear here.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <CopyFormLink />
+          </EmptyContent>
+        </Empty>
+      </Card>
     );
   }
   return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <CarIcon />
-        </EmptyMedia>
-        <EmptyTitle>No open requests</EmptyTitle>
-        <EmptyDescription>
-          New requests from the public form show up here. Share the form link so guests can ask for
-          a transfer.
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <CopyFormLink label="Copy public form link" />
-      </EmptyContent>
-    </Empty>
+    <div className="flex flex-col gap-6">
+      <Figures summary={summary} />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <FunnelCard funnel={summary.funnel} />
+        <PickupsCard pickups={summary.pickups} />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+        <WeeksCard weeks={summary.weeks} />
+        <NextLegsCard nextDay={summary.nextDay} />
+      </div>
+    </div>
   );
 }
 
-// rows = null draws skeleton rows while the first page loads.
-function RequestsTable({ rows }: { rows: TransportRequestListItem[] | null }) {
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="pl-6">Request</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Route</TableHead>
-          <TableHead>Service</TableHead>
-          <TableHead>Party</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead className="pr-6">Received</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows === null
-          ? Array.from({ length: 6 }, (_, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity.
-              <TableRow key={index}>
-                <TableCell className="pl-6" colSpan={7}>
-                  <Skeleton className="h-8 w-full" />
-                </TableCell>
-              </TableRow>
-            ))
-          : rows.map((row) => <RequestRow key={row.id} row={row} />)}
-      </TableBody>
-    </Table>
-  );
-}
+const textLink = "underline underline-offset-4 hover:text-foreground";
 
-function RequestRow({ row }: { row: TransportRequestListItem }) {
-  // The service date is the arrival, or the departure for a departure-only request.
-  const trip = row.arrival ?? row.departure;
+function Figures({ summary }: { summary: TransportSummary }) {
+  const { requests, awaitingPayment, upcomingLegs } = summary;
+  const { next } = awaitingPayment;
   return (
-    <TableRow>
-      <TableCell className="max-w-[240px] pl-6">
-        <Link
-          from={Route.fullPath}
-          to="."
-          search={(previous) => ({ ...previous, request: row.id })}
-          className="block truncate font-medium underline-offset-4 hover:underline"
-        >
-          {row.guestName}
-        </Link>
-        <span className="block text-xs text-muted-foreground tabular-nums">{row.reference}</span>
-      </TableCell>
-      <TableCell className="whitespace-nowrap">{transferTypeLabel[row.transferType]}</TableCell>
-      <TableCell className="max-w-[280px] min-w-48 whitespace-normal">
-        <span className="line-clamp-2">{routeText(row)}</span>
-      </TableCell>
-      <TableCell>
-        {trip && (
-          <>
-            <span className="block whitespace-nowrap">
-              {formatCalendarDate(trip.date)}, {formatTime(trip.time)}
-            </span>
-            <span className="block max-w-[200px] truncate text-xs text-muted-foreground">
-              {trip.flight}
-            </span>
-          </>
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <FigureCard label="Open requests" value={String(requests.open)}>
+        {requests.newToday} new today, {requests.quoted}{" "}
+        {requests.quoted === 1 ? "quote" : "quotes"} waiting
+      </FigureCard>
+      <FigureCard label="Awaiting payment" value={String(awaitingPayment.count)}>
+        {next ? (
+          <Link
+            to="/admin/transport/bookings/$transferId"
+            params={{ transferId: next.transportBookingId }}
+            className={textLink}
+          >
+            {`${next.guestName}, ${formatCalendarDate(next.date)}`}
+          </Link>
+        ) : (
+          "No transfers ahead"
         )}
-      </TableCell>
-      <TableCell className="whitespace-nowrap">{partyText(row.passengers, row.bags)}</TableCell>
-      <TableCell>
-        <RequestStatusBadge value={row.status} />
-      </TableCell>
-      <TableCell className="whitespace-nowrap pr-6">{formatDateTime(row.createdAt)}</TableCell>
-    </TableRow>
+      </FigureCard>
+      <FigureCard label="Legs in the next 21 days" value={String(upcomingLegs.count)}>
+        {upcomingLegs.firstWithoutDriverOn ? (
+          <Link
+            to="/admin/transport/assignment"
+            search={{ date: upcomingLegs.firstWithoutDriverOn }}
+            className="font-medium text-destructive underline underline-offset-4"
+          >
+            {`${upcomingLegs.withoutDriver} without a driver`}
+          </Link>
+        ) : upcomingLegs.count > 0 ? (
+          "Every leg has a driver"
+        ) : (
+          "Nothing scheduled"
+        )}
+      </FigureCard>
+      <ProfitFigure summary={summary} />
+    </div>
+  );
+}
+
+function ProfitFigure({ summary }: { summary: TransportSummary }) {
+  const { lastMonth, weeks } = summary;
+  const month = monthName(lastMonth.month);
+  return (
+    <FigureCard
+      label={`Estimated profit, ${month}`}
+      value={formatMoney(lastMonth.profitMinor, summary.currency)}
+      trend={weeks.map((week) => week.profitMinor)}
+    >
+      {lastMonth.trips === 0
+        ? `No trips in ${month}`
+        : `${marginPercent(lastMonth.profitMinor, lastMonth.chargeMinor)}% of client charges`}
+      {lastMonth.firstMissingId && (
+        <Link
+          to="/admin/transport/bookings/$transferId/costs"
+          params={{ transferId: lastMonth.firstMissingId }}
+          className="block text-warning underline underline-offset-4"
+        >
+          {tripsWithoutPay(lastMonth.missingPay)}
+        </Link>
+      )}
+    </FigureCard>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div role="status" className="flex flex-col gap-6">
+      <span className="sr-only">Loading transport figures</span>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {["requests", "payment", "legs", "profit"].map((card) => (
+          <Skeleton key={card} className="h-32" />
+        ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Skeleton className="h-80" />
+        <Skeleton className="h-80" />
+      </div>
+      <Skeleton className="h-80" />
+    </div>
   );
 }

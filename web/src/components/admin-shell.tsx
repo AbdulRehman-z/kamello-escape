@@ -37,15 +37,7 @@ import {
 import { staffRoleLabel } from "@/features/admin-users/labels";
 import { useSignOut } from "@/features/auth/use-sign-out";
 import type { SessionUser } from "@/lib/auth";
-
-// "Tamika Rolle" becomes "TR".
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
+import { initials } from "@/lib/format";
 
 function Brand() {
   return (

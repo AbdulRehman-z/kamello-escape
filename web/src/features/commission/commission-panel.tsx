@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { InternalBadge } from "@/components/internal-badge";
 import { ErrorState } from "@/components/query-states";
 import {
   Card,
@@ -14,7 +15,7 @@ import { type BookingDto, componentsQuery } from "@/features/bookings/queries";
 import { isGone } from "@/lib/api";
 import { formatMoney } from "@/lib/money";
 import { AddCommissionDialog } from "./add-commission-dialog";
-import { CommissionStatusBadge, hostShareText, InternalBadge, ruleText } from "./labels";
+import { CommissionStatusBadge, hostShareText, ruleText } from "./labels";
 import { type CommissionListItem, commissionListQuery } from "./queries";
 
 // A15's commission panel (design p.25): staff only, marked internal, never shown to the client.

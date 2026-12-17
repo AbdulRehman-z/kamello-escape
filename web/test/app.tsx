@@ -93,3 +93,11 @@ export async function pickDate(label: string, date: string) {
   // element makes the test runner print the whole element on every retry.
   await waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("false"));
 }
+
+// Chooses an option in a shadcn Select by its value. happy-dom can't drive the popup, so this
+// uses the Select's own hidden input, which browsers use for autofill.
+export function chooseOption(trigger: HTMLElement, value: string) {
+  const input = trigger.parentElement?.querySelector("input[aria-hidden]");
+  if (!(input instanceof HTMLInputElement)) throw new Error("This isn't a Select trigger");
+  fireEvent.change(input, { target: { value } });
+}

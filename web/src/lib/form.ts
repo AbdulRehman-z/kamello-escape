@@ -8,7 +8,7 @@ export function readText(form: FormData, name: string) {
 }
 
 // After a failed submit, move keyboard focus to the first field marked invalid.
-export function useFocusFirstInvalid(formRef: RefObject<HTMLFormElement | null>, error: unknown) {
+export function useFocusFirstInvalid(formRef: RefObject<HTMLElement | null>, error: unknown) {
   useEffect(() => {
     if (!error) return;
     formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();

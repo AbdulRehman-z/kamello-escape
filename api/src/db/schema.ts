@@ -445,14 +445,20 @@ export const transportReferenceSeq = pgSequence("transport_reference_seq", { sta
 
 export const transferType = pgEnum("transfer_type", ["arrival", "departure", "round_trip"]);
 export type TransferType = (typeof transferType.enumValues)[number];
-// "Expired" is never stored: it is worked out from the quote's valid-until date.
-// "accepted" and later statuses arrive with quote acceptance in Stage 4.
+// "Expired" is never stored: it is worked out from the quote's valid-until date. What happens
+// after acceptance (completed, cancelled) is stored on the transport booking.
 export const transportRequestStatus = pgEnum("transport_request_status", [
   "new",
   "quoted",
   "declined",
+  "accepted",
 ]);
-export const transportQuoteStatus = pgEnum("transport_quote_status", ["draft", "sent", "declined"]);
+export const transportQuoteStatus = pgEnum("transport_quote_status", [
+  "draft",
+  "sent",
+  "declined",
+  "accepted",
+]);
 export const quoteSendMethod = pgEnum("quote_send_method", ["email", "link"]);
 export const legDirection = pgEnum("leg_direction", ["arrival", "departure"]);
 export type LegDirection = (typeof legDirection.enumValues)[number];
@@ -540,7 +546,8 @@ export const transportQuotes = pgTable(
       .unique()
       .references(() => transportRequests.id),
     status: transportQuoteStatus().notNull().default("draft"),
-    // What the guest pays for the whole transfer. Driver pay and expenses arrive in Stage 3.
+    // What the guest pays for the whole transfer. A trigger (migration 0012) keeps it fixed once
+    // the quote is accepted.
     chargeMinor: minor().notNull(),
     currency: char({ length: 3 }).notNull(),
     // The quote works until the end of this day in Nassau.
@@ -566,7 +573,38 @@ export const transportQuotes = pgTable(
   ],
 );
 
-// One car trip on a quote. Stage 3 adds leg status and driver assignment.
+export const driverStatus = pgEnum("driver_status", ["active", "inactive"]);
+
+// A33 drivers: internal records, no login. Never deleted; an inactive driver gets no new legs.
+export const drivers = pgTable(
+  "drivers",
+  {
+    id: id(),
+    name: text().notNull(),
+    phone: text().notNull(),
+    // Make, model and seats, as staff type it.
+    vehicle: text(),
+    plate: text(),
+    status: driverStatus().notNull().default("active"),
+    createdBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [index().on(t.status)],
+);
+
+export const legStatus = pgEnum("leg_status", ["pending", "assigned", "completed", "cancelled"]);
+export type LegStatus = (typeof legStatus.enumValues)[number];
+
+// How long a ride is expected to take, to find a driver's overlapping rides.
+export const DEFAULT_LEG_MINUTES = 60;
+export const MIN_LEG_MINUTES = 15;
+export const MAX_LEG_MINUTES = 720;
+
+// One car ride on a quote. The columns from `status` down matter once the quote is accepted.
 export const transportLegs = pgTable(
   "transport_legs",
   {
@@ -579,6 +617,13 @@ export const transportLegs = pgTable(
     pickupTime: text().notNull(),
     pickup: text().notNull(),
     dropoff: text().notNull(),
+    status: legStatus().notNull().default("pending"),
+    driverId: uuid().references(() => drivers.id),
+    durationMinutes: integer().notNull().default(DEFAULT_LEG_MINUTES),
+    // Staff only.
+    assignmentNote: text(),
+    // What Ka'Mello owes the driver. Null means not entered yet, which is not the same as 0.
+    driverPayableMinor: minor(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     version: version(),
@@ -586,7 +631,137 @@ export const transportLegs = pgTable(
   (t) => [
     unique("transport_legs_quote_direction").on(t.quoteId, t.direction),
     check("transport_legs_pickup_time_format", localTimeFormat(t.pickupTime)),
+    // A cancelled leg may keep the driver it had.
+    check(
+      "transport_legs_driver_matches_status",
+      sql`CASE ${t.status} WHEN 'pending' THEN ${t.driverId} IS NULL WHEN 'cancelled' THEN true ELSE ${t.driverId} IS NOT NULL END`,
+    ),
+    check(
+      "transport_legs_payable",
+      sql`${t.driverPayableMinor} IS NULL OR (${t.driverId} IS NOT NULL AND ${t.driverPayableMinor} BETWEEN 0 AND ${sql.raw(String(MAX_QUOTE_MINOR))})`,
+    ),
+    check(
+      "transport_legs_duration_range",
+      sql`${t.durationMinutes} BETWEEN ${sql.raw(String(MIN_LEG_MINUTES))} AND ${sql.raw(String(MAX_LEG_MINUTES))}`,
+    ),
     index().on(t.serviceDate),
+    index().on(t.driverId, t.serviceDate),
+  ],
+);
+
+export const transportBookingStatus = pgEnum("transport_booking_status", [
+  "scheduled",
+  "in_progress",
+  "completed",
+  "cancelled",
+]);
+export type TransportBookingStatus = (typeof transportBookingStatus.enumValues)[number];
+
+// A32: a transfer the guest accepted. Screens call it a transfer; its legs are the quote's legs.
+export const transportBookings = pgTable(
+  "transport_bookings",
+  {
+    id: id(),
+    quoteId: uuid()
+      .notNull()
+      .unique()
+      .references(() => transportQuotes.id),
+    // The client's trip booking, when there is one. Most guests have none.
+    bookingId: uuid().references(() => bookings.id),
+    status: transportBookingStatus().notNull().default("scheduled"),
+    // Who recorded the guest's acceptance. createdAt is when.
+    acceptedBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    completedOn: calendarDate(),
+    completionNotes: text(),
+    cancelledAt: timestamp({ withTimezone: true }),
+    cancelledBy: uuid().references(() => users.id),
+    cancelReason: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    check(
+      "transport_bookings_completed_on",
+      sql`(${t.status} = 'completed') = (${t.completedOn} IS NOT NULL)`,
+    ),
+    check(
+      "transport_bookings_cancelled",
+      sql`num_nonnulls(${t.cancelledAt}, ${t.cancelledBy}, ${t.cancelReason}) = CASE WHEN ${t.status} = 'cancelled' THEN 3 ELSE 0 END`,
+    ),
+    index().on(t.bookingId),
+    index().on(t.status),
+  ],
+);
+
+export const transportExpenseCategory = pgEnum("transport_expense_category", [
+  "fuel",
+  "tolls",
+  "parking",
+  "airport_fee",
+  "other",
+]);
+
+// A35 expenses. Removing one hides it; the row stays, because it is a financial record.
+export const transportExpenses = pgTable(
+  "transport_expenses",
+  {
+    id: id(),
+    transportBookingId: uuid()
+      .notNull()
+      .references(() => transportBookings.id),
+    category: transportExpenseCategory().notNull(),
+    amountMinor: minor().notNull(),
+    currency: char({ length: 3 }).notNull(),
+    note: text(),
+    createdBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    removedAt: timestamp({ withTimezone: true }),
+    removedBy: uuid().references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    check(
+      "transport_expenses_amount_range",
+      sql`${t.amountMinor} BETWEEN 1 AND ${sql.raw(String(MAX_QUOTE_MINOR))}`,
+    ),
+    index().on(t.transportBookingId),
+  ],
+);
+
+// A35 receipts and notes. Always staff only, so they are not booking documents.
+export const transportAttachments = pgTable(
+  "transport_attachments",
+  {
+    id: id(),
+    transportBookingId: uuid()
+      .notNull()
+      .references(() => transportBookings.id),
+    fileName: text().notNull(),
+    mimeType: documentMimeType().notNull(),
+    sizeBytes: integer().notNull(),
+    checksumSha256: text().notNull(),
+    objectKey: text().notNull().unique(),
+    uploadedBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    archivedAt: timestamp({ withTimezone: true }),
+    archivedBy: uuid().references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    version: version(),
+  },
+  (t) => [
+    check(
+      "transport_attachments_size_range",
+      sql`${t.sizeBytes} BETWEEN 1 AND ${sql.raw(String(DOCUMENT_MAX_BYTES))}`,
+    ),
+    index().on(t.transportBookingId),
   ],
 );
 

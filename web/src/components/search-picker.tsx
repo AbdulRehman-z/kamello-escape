@@ -63,7 +63,7 @@ export function SearchPicker<Option extends PickerOption>({
   return (
     <Field data-invalid={Boolean(error)} className={className} errorId={errorId}>
       <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
-      <InputGroup className="max-w-md">
+      <InputGroup>
         <InputGroupAddon>
           <SearchIcon />
         </InputGroupAddon>
@@ -78,7 +78,10 @@ export function SearchPicker<Option extends PickerOption>({
         />
       </InputGroup>
       {!q && !picked && !error && <FieldDescription>{hint}</FieldDescription>}
-      <fieldset aria-label={`Matching ${label.toLowerCase()}s`} className="flex flex-col gap-2">
+      <fieldset
+        aria-label={`Matching ${label.toLowerCase()}s`}
+        className="flex flex-col gap-2 empty:hidden"
+      >
         {options.map((option) => {
           const { title, detail } = renderOption(option);
           return (

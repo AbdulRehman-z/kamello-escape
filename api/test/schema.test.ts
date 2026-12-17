@@ -10,7 +10,10 @@ import {
   commissionRules,
   commissions,
   documents,
+  drivers,
   suppliers,
+  transportBookings,
+  transportExpenses,
   transportLegs,
   transportQuotes,
   transportRequests,
@@ -448,4 +451,117 @@ test("commission adjustments are append-only and must add up", async () => {
       .values({ ...adjustment, grossDeltaMinor: 0, hostDeltaMinor: 0, netDeltaMinor: 0 })
       .execute(),
   ).rejects.toMatchObject(rejectedBy(/commission_adjustments_gross_not_zero/));
+});
+
+// A sent quote for an arrival, its leg, and a driver, inserted directly.
+async function seedTransfer() {
+  const staff = await makeUser("admin");
+  const [request] = await db
+    .insert(transportRequests)
+    .values({
+      transferType: "arrival",
+      guestName: "Grace Albury",
+      guestEmail: "grace@example.com",
+      arrivalFlight: "CB 214",
+      arrivalDate: "2027-03-14",
+      arrivalTime: "14:10",
+      pickup: "LPIA",
+      dropoff: "Westwind Villas",
+      passengers: 4,
+    })
+    .returning();
+  if (!request) throw new Error("request insert returned nothing");
+  const [quote] = await db
+    .insert(transportQuotes)
+    .values({
+      requestId: request.id,
+      status: "accepted",
+      chargeMinor: 14000,
+      currency: "USD",
+      validUntil: "2027-03-01",
+      createdBy: staff.id,
+    })
+    .returning();
+  if (!quote) throw new Error("quote insert returned nothing");
+  const [leg] = await db
+    .insert(transportLegs)
+    .values({
+      quoteId: quote.id,
+      direction: "arrival",
+      serviceDate: "2027-03-14",
+      pickupTime: "14:40",
+      pickup: "LPIA",
+      dropoff: "Westwind Villas",
+    })
+    .returning();
+  const [driver] = await db
+    .insert(drivers)
+    .values({ name: "Dion Clarke", phone: "+1 242 555 0202", createdBy: staff.id })
+    .returning();
+  if (!leg || !driver) throw new Error("leg or driver insert returned nothing");
+  return { staff, quote, leg, driver };
+}
+
+test("an accepted quote's charge, currency and status can't change", async () => {
+  const { quote } = await seedTransfer();
+  for (const change of [{ chargeMinor: 1 }, { currency: "BSD" }, { status: "draft" as const }]) {
+    await expect(
+      db.update(transportQuotes).set(change).where(eq(transportQuotes.id, quote.id)).execute(),
+    ).rejects.toMatchObject(rejectedBy(/accepted quote/));
+  }
+});
+
+test("a leg's driver, payable and length must fit its status", async () => {
+  const { leg, driver } = await seedTransfer();
+  expect(leg).toMatchObject({ status: "pending", durationMinutes: 60, driverPayableMinor: null });
+  const change = (values: Partial<typeof transportLegs.$inferInsert>) =>
+    db.update(transportLegs).set(values).where(eq(transportLegs.id, leg.id)).execute();
+
+  await expect(change({ status: "assigned" })).rejects.toMatchObject(
+    rejectedBy(/transport_legs_driver_matches_status/),
+  );
+  await expect(change({ driverId: driver.id })).rejects.toMatchObject(
+    rejectedBy(/transport_legs_driver_matches_status/),
+  );
+  await expect(change({ driverPayableMinor: 3500 })).rejects.toMatchObject(
+    rejectedBy(/transport_legs_payable/),
+  );
+  await expect(change({ durationMinutes: 10 })).rejects.toMatchObject(
+    rejectedBy(/transport_legs_duration_range/),
+  );
+  await change({ status: "assigned", driverId: driver.id, driverPayableMinor: 3500 });
+});
+
+test("a quote makes one transport booking, with its status columns in step", async () => {
+  const { staff, quote } = await seedTransfer();
+  const [transfer] = await db
+    .insert(transportBookings)
+    .values({ quoteId: quote.id, acceptedBy: staff.id })
+    .returning();
+  if (!transfer) throw new Error("transport booking insert returned nothing");
+  expect(transfer.status).toBe("scheduled");
+  await expect(
+    db.insert(transportBookings).values({ quoteId: quote.id, acceptedBy: staff.id }).execute(),
+  ).rejects.toMatchObject(rejectedBy(/transport_bookings_quoteId_unique/));
+
+  const change = (values: Partial<typeof transportBookings.$inferInsert>) =>
+    db.update(transportBookings).set(values).where(eq(transportBookings.id, transfer.id)).execute();
+  await expect(change({ status: "completed" })).rejects.toMatchObject(
+    rejectedBy(/transport_bookings_completed_on/),
+  );
+  await expect(change({ status: "cancelled" })).rejects.toMatchObject(
+    rejectedBy(/transport_bookings_cancelled/),
+  );
+  await expect(
+    db
+      .insert(transportExpenses)
+      .values({
+        transportBookingId: transfer.id,
+        category: "fuel",
+        amountMinor: 0,
+        currency: "USD",
+        createdBy: staff.id,
+      })
+      .execute(),
+  ).rejects.toMatchObject(rejectedBy(/transport_expenses_amount_range/));
 });

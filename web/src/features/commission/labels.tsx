@@ -47,8 +47,3 @@ const statusBadge: Record<CommissionStatus, { label: string; variant: "warning" 
 export function CommissionStatusBadge({ value }: { value: CommissionStatus }) {
   return <Badge variant={statusBadge[value].variant}>{statusBadge[value].label}</Badge>;
 }
-
-// Commission is money the client never sees; panels on client-related pages say so.
-export function InternalBadge() {
-  return <Badge variant="highlight">Internal</Badge>;
-}

@@ -116,8 +116,13 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Slim scrollbars, so a scrolling dialog keeps its width for the form. */
+  * {
+    scrollbar-width: thin;
+  }
   html {
     @apply font-sans;
+    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 55%, transparent) transparent;
   }
   body {
     @apply bg-background text-sm text-foreground antialiased;

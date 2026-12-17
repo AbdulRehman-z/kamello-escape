@@ -100,3 +100,15 @@ test("a failed load offers a retry", async () => {
   expect(await screen.findByText("Your quote didn't load")).toBeDefined();
   expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
 });
+
+test("an accepted quote says so, keeps the details and can't be declined", async () => {
+  api = fakeApi({ [QUOTE]: () => json({ data: guestQuote({ status: "accepted" }) }) });
+  renderApp(`/transfer/quote#token=${TOKEN}`);
+  expect(await screen.findByRole("heading", { name: "You accepted this quote" })).toBeDefined();
+  expect(screen.getByText("$95.00 USD")).toBeDefined();
+  expect(screen.getByText("Mar 12, 2027, pickup 11:45 AM")).toBeDefined();
+  expect(screen.getByText(/Questions\? Email/)).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
+  expect(screen.queryByText(/To accept, email/)).toBeNull();
+  expect(screen.queryByText(/Valid until/)).toBeNull();
+});
