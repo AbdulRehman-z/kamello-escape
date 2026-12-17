@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { UnsavedChanges } from "@/components/unsaved-changes";
 import { ApiError, client, expectOk, fieldError } from "@/lib/api";
@@ -348,7 +349,7 @@ function LegRow({
           <Label htmlFor={`${id}-note`} className="text-sm">
             Note for {about}
           </Label>
-          <Input
+          <Textarea
             id={`${id}-note`}
             maxLength={500}
             value={choice.note}

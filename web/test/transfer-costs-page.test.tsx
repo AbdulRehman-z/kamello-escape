@@ -187,14 +187,16 @@ test("an expense is added from the dialog and removed after a question", async (
   fireEvent.click(within(dialog).getByRole("button", { name: "Add expense" }));
   expect(await within(dialog).findByText("Enter the amount in dollars, like 12.00.")).toBeDefined();
   fireEvent.change(within(dialog).getByLabelText("Amount"), { target: { value: "12" } });
-  fireEvent.change(within(dialog).getByLabelText("Note"), { target: { value: "Both legs" } });
+  fireEvent.change(within(dialog).getByLabelText("Note"), {
+    target: { value: "Both legs\nShell, Cable Beach" },
+  });
   fireEvent.click(within(dialog).getByRole("button", { name: "Add expense" }));
   expect(await screen.findByRole("cell", { name: "Fuel" })).toBeDefined();
   expect(sent("POST")[0]?.body).toEqual({
     version: 1,
     category: "fuel",
     amountMinor: 1200,
-    note: "Both legs",
+    note: "Both legs\nShell, Cable Beach",
   });
   expect((screen.getByLabelText(ARRIVAL) as HTMLInputElement).value).toBe("35");
 

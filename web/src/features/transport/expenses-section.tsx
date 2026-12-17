@@ -16,7 +16,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
@@ -32,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { client, expectOk, fieldError, readJson, validationError } from "@/lib/api";
 import { useFocusFirstInvalid } from "@/lib/form";
@@ -73,7 +73,7 @@ export function ExpensesSection({ transfer, editable }: SectionProps) {
               return (
                 <TableRow key={expense.id}>
                   <TableCell>{label}</TableCell>
-                  <TableCell className="min-w-16 break-words whitespace-normal text-muted-foreground sm:min-w-40">
+                  <TableCell className="min-w-16 break-words whitespace-pre-line text-muted-foreground sm:min-w-40">
                     {expense.note}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{amount}</TableCell>
@@ -211,7 +211,7 @@ function AddExpenseForm({ transfer, onDone }: { transfer: Transfer; onDone: () =
       </Field>
       <Field data-invalid={Boolean(error("note"))}>
         <FieldLabel htmlFor="expense-note">Note</FieldLabel>
-        <Input
+        <Textarea
           id="expense-note"
           maxLength={500}
           autoComplete="off"

@@ -50,7 +50,12 @@ export function LegCard({ transfer, leg }: { transfer: Transfer; leg: TransferLe
               ),
             ],
             ["Vehicle", vehicleText(leg.driver)],
-            ["Note", leg.note ?? "None"],
+            [
+              "Note",
+              <span key="note" className="whitespace-pre-line">
+                {leg.note ?? "None"}
+              </span>,
+            ],
           ]}
         />
       </CardContent>

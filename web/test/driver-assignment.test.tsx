@@ -75,7 +75,7 @@ test("saving sends only the changed rides", async () => {
   await waitFor(() => expect(saveButton().disabled).toBe(false));
   fireEvent.click(within(row("Grace Albury")).getByRole("button", { name: /^Add note/ }));
   fireEvent.change(within(row("Grace Albury")).getByLabelText(/^Note/), {
-    target: { value: "Bring a child seat" },
+    target: { value: "Bring a child seat\nMeet at exit 2" },
   });
   fireEvent.click(saveButton());
   fireEvent.click(saveButton());
@@ -88,7 +88,7 @@ test("saving sends only the changed rides", async () => {
           version: 1,
           driverId: "keno",
           durationMinutes: 60,
-          note: "Bring a child seat",
+          note: "Bring a child seat\nMeet at exit 2",
           confirmOverlap: false,
         },
       ],
