@@ -100,6 +100,8 @@ export function TripTypeDonut({ data, centerValue }: TripTypeDonutProps) {
       >
         <PieChart accessibilityLayer={false}>
           <ChartTooltip
+            // Just below the net total, so it never covers the figure in the middle.
+            position={{ y: 128 }}
             content={
               <ChartTooltipContent nameKey="type" hideLabel formatter={moneyTooltip(typeConfig)} />
             }
